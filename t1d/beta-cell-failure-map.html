@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Beta Cell Failure Map</title>
+  <meta name="description" content="How a beta cell senses glucose, the mitochondrial dsRNA hypothesis we retired, and the exhausted-defence reframe.">
+  <meta name="robots" content="index,follow">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=Source+Sans+3:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Mono:ital,wght@0,400;0,500;1,400&display=swap">
+  <style>
+    :root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+    body{margin:0;font:14px system-ui,-apple-system,"Segoe UI",sans-serif}
+    img{max-width:100%}
+    [hidden]{display:none!important}
+  </style>
+</head>
+<body>
+<style>
+/* Layout: a journal figure plate — three lettered panels stacked in the main column,
+   with a persistent "specimen" reader (sticky aside on desktop, bottom sheet on phones)
+   that fills in whatever term the reader clicks. */
+:root{
+  --bg:#faf8f4; --surface:#ffffff; --sunk:#f2eee7;
+  --ink:#1b1a21; --muted:#5e5869; --rule:#e2dbd1;
+  --energy:#9d5f14;   /* mitochondria, ATP, oxidative chemistry */
+  --signal:#20637f;   /* glucose sensing, ions, secretion */
+  --immune:#a32e48;   /* interferon, immune attack, refutation */
+  --paper-edge:#d9d0c4;
+  --f-display:"Newsreader","Iowan Old Style",Georgia,serif;
+  --f-body:"Source Sans 3","Helvetica Neue",Arial,system-ui,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#15141a; --surface:#1d1c24; --sunk:#242230;
+  --ink:#eceaf1; --muted:#a39dae; --rule:#34313f;
+  --energy:#e3a254; --signal:#6bb6d6; --immune:#ea7b91;
+  --paper-edge:#3a3646; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#15141a; --surface:#1d1c24; --sunk:#242230;
+  --ink:#eceaf1; --muted:#a39dae; --rule:#34313f;
+  --energy:#e3a254; --signal:#6bb6d6; --immune:#ea7b91;
+  --paper-edge:#3a3646; color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.6;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:32px 40px;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));
+  padding-right:max(16px, env(safe-area-inset-right, 0px))}
+
+/* ---- header ---- */
+header{display:grid;gap:12px;max-width:72ch;margin-bottom:28px}
+.kicker{font-family:var(--f-mono);font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+h1{font-family:var(--f-display);font-weight:600;font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0;letter-spacing:-.015em;text-wrap:balance}
+.standfirst{margin:0;font-size:17.5px;color:var(--muted);max-width:62ch}
+.howto{font-family:var(--f-mono);font-size:12.5px;color:var(--muted);border-left:2px solid var(--signal);padding-left:12px}
+
+/* ---- plate / reader split ---- */
+.plate{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:28px;align-items:start}
+@media (max-width:1000px){.plate{grid-template-columns:minmax(0,1fr)}}
+
+.panels{display:grid;gap:32px;min-width:0}
+
+figure{margin:0;background:var(--surface);border:1px solid var(--rule);border-radius:4px;
+  padding:18px 16px 16px;display:grid;gap:12px;min-width:0;
+  box-shadow:0 1px 0 var(--paper-edge)}
+.plabel{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+.plabel b{font-family:var(--f-display);font-size:22px;font-weight:600;line-height:1}
+.plabel .n{font-family:var(--f-mono);font-size:13px;font-weight:500;letter-spacing:.1em;color:var(--immune)}
+.scroller{overflow-x:auto;overflow-y:hidden}
+svg.fig{display:block;width:100%;min-width:620px;height:auto;color:var(--ink)}
+figcaption{font-size:14.5px;color:var(--muted);max-width:68ch;border-top:1px solid var(--rule);padding-top:10px}
+figcaption em{font-style:italic}
+
+/* diagram pieces */
+.node{cursor:pointer}
+.node:focus{outline:none}
+.node:focus-visible .hit{stroke:var(--signal);stroke-width:2.5;stroke-dasharray:3 3}
+.node:hover .box{filter:brightness(1.05)}
+.node:hover .lab{text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px}
+.lab{font-family:var(--f-body);font-size:13px;font-weight:600;fill:var(--ink)}
+.sub{font-family:var(--f-mono);font-size:11px;fill:var(--muted)}
+.edge{font-family:var(--f-mono);font-size:11px;fill:var(--muted)}
+.strike{font-family:var(--f-mono);font-size:11.5px;font-weight:500;fill:var(--immune)}
+
+/* ---- inline clickable terms ---- */
+.t{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;
+  border-bottom:1.5px dotted var(--signal);line-height:inherit}
+.t:hover{background:var(--sunk)}
+.t:focus-visible{outline:2px solid var(--signal);outline-offset:2px}
+.gene{font-family:var(--f-mono);font-style:italic;font-size:.92em}
+
+/* ---- prose blocks ---- */
+.note{background:var(--sunk);border:1px solid var(--rule);border-radius:4px;padding:16px 18px;display:grid;gap:8px}
+.note h3{font-family:var(--f-mono);font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0;font-weight:500}
+.note p{margin:0;font-size:15px;max-width:66ch}
+
+/* donor strip */
+.donors{display:grid;gap:10px}
+.drow{display:grid;grid-template-columns:150px minmax(0,1fr) 54px;gap:12px;align-items:center;font-size:14px}
+@media (max-width:520px){.drow{grid-template-columns:110px minmax(0,1fr) 48px}}
+.dname{font-weight:600}
+.dname span{display:block;font-family:var(--f-mono);font-size:11px;font-weight:400;color:var(--muted)}
+.bar{height:14px;background:var(--sunk);border:1px solid var(--rule);border-radius:2px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--energy)}
+.bar i.low{background:var(--immune)}
+.dval{font-family:var(--f-mono);font-size:12px;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
+
+/* ---- reader ---- */
+.reader{background:var(--surface);border:1px solid var(--rule);border-radius:4px;min-width:0;
+  box-shadow:0 1px 0 var(--paper-edge)}
+@media (min-width:1001px){.reader{position:sticky;top:calc(env(safe-area-inset-top, 0px) + 16px);max-height:calc(100vh - 48px);overflow:auto}}
+.rhead{display:flex;justify-content:space-between;align-items:center;gap:10px;
+  padding:12px 16px;border-bottom:1px solid var(--rule);position:sticky;top:0;background:var(--surface);z-index:2}
+.rhead span{font-family:var(--f-mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.close{font:inherit;font-size:20px;line-height:1;background:none;border:0;color:var(--muted);cursor:pointer;padding:2px 6px;border-radius:4px}
+.close:hover{background:var(--sunk);color:var(--ink)}
+@media (min-width:1001px){.close{display:none}}
+.rbody{padding:16px 18px 20px;display:grid;gap:12px}
+.rbody h2{font-family:var(--f-display);font-size:26px;font-weight:600;line-height:1.15;margin:0;text-wrap:balance}
+.rfull{font-family:var(--f-mono);font-size:12.5px;color:var(--muted);margin:-6px 0 0}
+.tagrow{display:flex;gap:6px;flex-wrap:wrap}
+.tag{font-family:var(--f-mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;
+  border:1px solid currentColor;border-radius:999px;padding:2px 8px}
+.rbody p{margin:0;font-size:15px}
+.rbody .why{border-left:2px solid var(--immune);padding-left:12px;color:var(--muted);font-size:14.5px}
+.rel{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font:inherit;font-size:13px;background:var(--sunk);border:1px solid var(--rule);border-radius:999px;
+  padding:3px 11px;cursor:pointer;color:var(--ink)}
+.chip:hover{border-color:var(--signal)}
+.chip:focus-visible{outline:2px solid var(--signal);outline-offset:2px}
+h4.rsub{font-family:var(--f-mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:4px 0 -4px;font-weight:500}
+
+/* bottom sheet on phones */
+@media (max-width:1000px){
+  .reader{position:fixed;left:0;right:0;bottom:0;z-index:40;border-radius:12px 12px 0 0;
+    border-bottom:0;max-height:62vh;overflow:auto;
+    padding-bottom:env(safe-area-inset-bottom, 0px);
+    box-shadow:0 -8px 30px rgba(0,0,0,.22);
+    transform:translateY(102%);transition:transform .22s ease}
+  .reader.open{transform:none}
+  .reader .rbody{padding-left:max(18px, env(safe-area-inset-left, 0px));
+    padding-right:max(18px, env(safe-area-inset-right, 0px))}
+  .reader .rhead{padding-left:max(16px, env(safe-area-inset-left, 0px));
+    padding-right:max(16px, env(safe-area-inset-right, 0px))}
+}
+@media (prefers-reduced-motion:reduce){.reader{transition:none}}
+
+/* index of all terms */
+.index{margin-top:32px;display:grid;gap:12px}
+.index h3{font-family:var(--f-mono);font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0;font-weight:500}
+.ilist{display:flex;gap:6px;flex-wrap:wrap}
+
+footer{margin-top:36px;padding-top:16px;border-top:1px solid var(--rule);font-size:13.5px;color:var(--muted);max-width:76ch}
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="kicker">T1D root-cause investigation · figure plate · Nov 2026</div>
+    <h1>Beta Cell Failure Map</h1>
+    <p class="standfirst">How a beta cell turns glucose into insulin, why we thought its mitochondria were attacking it, and why the donor evidence says they are failing to defend it instead.</p>
+    <p class="howto">Click any dotted term or any shape in the figures. The panel fills in with what it is and why it matters here.</p>
+  </header>
+
+  <div class="plate">
+    <div class="panels">
+
+      <!-- PANEL A -->
+      <figure>
+        <div class="plabel"><span class="n">PANEL A</span><b>The beta cell is a glucose-powered switch</b></div>
+        <div class="scroller">
+        <svg class="fig" viewBox="0 0 900 430" role="img" aria-label="Glucose-stimulated insulin secretion: glucose enters through GLUT, glycolysis feeds the mitochondrion, oxidative phosphorylation raises the ATP to ADP ratio, which closes the K-ATP channel, depolarizes the membrane, opens calcium channels, and triggers insulin granule release.">
+          <defs>
+            <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0 0 L10 5 L0 10 z" fill="currentColor"/>
+            </marker>
+            <marker id="arS" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0 0 L10 5 L0 10 z" fill="var(--signal)"/>
+            </marker>
+            <marker id="arE" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0 0 L10 5 L0 10 z" fill="var(--energy)"/>
+            </marker>
+          </defs>
+
+          <!-- extracellular label -->
+          <text x="16" y="26" class="sub">OUTSIDE THE CELL</text>
+          <!-- plasma membrane: lipid bilayer, two leaflets -->
+          <rect x="0" y="62" width="900" height="18" fill="var(--sunk)"/>
+          <line x1="0" y1="62" x2="900" y2="62" stroke="currentColor" stroke-opacity=".45" stroke-width="1.5"/>
+          <line x1="0" y1="80" x2="900" y2="80" stroke="currentColor" stroke-opacity=".45" stroke-width="1.5"/>
+          <text x="16" y="104" class="sub">CYTOSOL</text>
+
+          <!-- glucose in -->
+          <g class="node" tabindex="0" role="button" data-k="glucose" aria-label="Glucose">
+            <circle class="hit box" cx="96" cy="30" r="17" fill="var(--sunk)" stroke="var(--signal)" stroke-width="1.6"/>
+            <text x="96" y="35" text-anchor="middle" class="lab" font-size="11">Glc</text>
+            <text x="96" y="60" text-anchor="middle" class="sub">glucose</text>
+          </g>
+          <g class="node" tabindex="0" role="button" data-k="glut" aria-label="GLUT glucose transporter">
+            <rect class="hit box" x="78" y="56" width="36" height="30" rx="7" fill="var(--surface)" stroke="var(--signal)" stroke-width="2"/>
+            <text x="130" y="76" class="sub">GLUT</text>
+          </g>
+          <line x1="96" y1="90" x2="96" y2="118" stroke="var(--signal)" stroke-width="2" marker-end="url(#arS)"/>
+
+          <!-- glucokinase + glycolysis -->
+          <g class="node" tabindex="0" role="button" data-k="gck" aria-label="Glucokinase">
+            <rect class="hit box" x="42" y="122" width="108" height="34" rx="4" fill="var(--surface)" stroke="var(--signal)" stroke-width="1.4"/>
+            <text x="96" y="144" text-anchor="middle" class="lab" font-size="12">glucokinase</text>
+          </g>
+          <line x1="96" y1="158" x2="96" y2="186" stroke="var(--signal)" stroke-width="2" marker-end="url(#arS)"/>
+          <g class="node" tabindex="0" role="button" data-k="glycolysis" aria-label="Glycolysis">
+            <rect class="hit box" x="42" y="190" width="108" height="48" rx="4" fill="var(--sunk)" stroke="var(--signal)" stroke-width="1.4"/>
+            <text x="96" y="211" text-anchor="middle" class="lab" font-size="12">glycolysis</text>
+            <text x="96" y="228" text-anchor="middle" class="sub">→ pyruvate</text>
+          </g>
+          <line x1="152" y1="214" x2="214" y2="214" stroke="var(--signal)" stroke-width="2" marker-end="url(#arS)"/>
+          <text x="183" y="206" text-anchor="middle" class="edge">feeds</text>
+
+          <!-- mitochondrion -->
+          <g class="node" tabindex="0" role="button" data-k="mito" aria-label="Mitochondrion">
+            <ellipse class="hit box" cx="330" cy="248" rx="112" ry="72" fill="var(--surface)" stroke="var(--energy)" stroke-width="2.4"/>
+            <ellipse cx="330" cy="248" rx="98" ry="58" fill="none" stroke="var(--energy)" stroke-width="1.2" stroke-opacity=".75"/>
+            <path d="M262 200 Q300 222 262 244" fill="none" stroke="var(--energy)" stroke-width="1.6" stroke-opacity=".8"/>
+            <path d="M310 194 Q348 220 310 246" fill="none" stroke="var(--energy)" stroke-width="1.6" stroke-opacity=".8"/>
+            <path d="M358 252 Q396 278 358 302" fill="none" stroke="var(--energy)" stroke-width="1.6" stroke-opacity=".8"/>
+            <path d="M286 254 Q324 280 286 304" fill="none" stroke="var(--energy)" stroke-width="1.6" stroke-opacity=".8"/>
+            <text x="330" y="338" text-anchor="middle" class="lab">mitochondrion</text>
+          </g>
+          <g class="node" tabindex="0" role="button" data-k="matrix" aria-label="Mitochondrial matrix">
+            <text x="330" y="246" text-anchor="middle" class="sub">matrix</text>
+            <rect class="hit" x="296" y="232" width="68" height="20" fill="transparent"/>
+          </g>
+          <g class="node" tabindex="0" role="button" data-k="oxphos" aria-label="Oxidative phosphorylation">
+            <rect class="hit box" x="268" y="262" width="124" height="30" rx="4" fill="var(--sunk)" stroke="var(--energy)" stroke-width="1.4"/>
+            <text x="330" y="282" text-anchor="middle" class="lab" font-size="12">OXPHOS</text>
+          </g>
+
+          <!-- ADP / ATP cycle -->
+          <g class="node" tabindex="0" role="button" data-k="adp" aria-label="ADP">
+            <rect class="hit box" x="196" y="128" width="62" height="30" rx="15" fill="var(--surface)" stroke="var(--energy)" stroke-width="1.6"/>
+            <text x="227" y="148" text-anchor="middle" class="lab" font-size="12">ADP</text>
+          </g>
+          <g class="node" tabindex="0" role="button" data-k="atp" aria-label="ATP">
+            <rect class="hit box" x="404" y="128" width="62" height="30" rx="15" fill="var(--energy)" stroke="var(--energy)" stroke-width="1.6"/>
+            <text x="435" y="148" text-anchor="middle" class="lab" font-size="12" fill="var(--surface)">ATP</text>
+          </g>
+          <path d="M262 143 Q331 104 400 143" fill="none" stroke="var(--energy)" stroke-width="2" marker-end="url(#arE)"/>
+          <text x="331" y="104" text-anchor="middle" class="edge">recharged by OXPHOS</text>
+          <path d="M416 170 Q372 206 352 188" fill="none" stroke="var(--energy)" stroke-width="1.4" stroke-dasharray="4 4" stroke-opacity=".7"/>
+
+          <!-- ratio -->
+          <g class="node" tabindex="0" role="button" data-k="ratio" aria-label="ATP to ADP ratio">
+            <rect class="hit box" x="484" y="124" width="116" height="38" rx="4" fill="var(--sunk)" stroke="var(--energy)" stroke-width="1.8"/>
+            <text x="542" y="141" text-anchor="middle" class="lab" font-size="12">ATP : ADP ↑</text>
+            <text x="542" y="155" text-anchor="middle" class="sub">the signal</text>
+          </g>
+          <line x1="470" y1="143" x2="480" y2="143" stroke="var(--energy)" stroke-width="2" marker-end="url(#arE)"/>
+
+          <!-- K-ATP channel: closes (blunt inhibition) -->
+          <g class="node" tabindex="0" role="button" data-k="katp" aria-label="K-ATP channel">
+            <rect class="hit box" x="524" y="54" width="36" height="34" rx="7" fill="var(--surface)" stroke="var(--signal)" stroke-width="2"/>
+            <line x1="536" y1="62" x2="548" y2="80" stroke="var(--immune)" stroke-width="2"/>
+            <line x1="548" y1="62" x2="536" y2="80" stroke="var(--immune)" stroke-width="2"/>
+            <text x="572" y="44" class="sub">K-ATP (shut)</text>
+          </g>
+          <line x1="542" y1="120" x2="542" y2="96" stroke="var(--energy)" stroke-width="2"/>
+          <line x1="528" y1="96" x2="556" y2="96" stroke="var(--energy)" stroke-width="3"/>
+          <text x="470" y="106" class="edge">closes</text>
+
+          <!-- depolarization -->
+          <g class="node" tabindex="0" role="button" data-k="depol" aria-label="Membrane depolarization">
+            <rect class="hit box" x="588" y="124" width="112" height="38" rx="4" fill="var(--sunk)" stroke="var(--signal)" stroke-width="1.4"/>
+            <text x="644" y="141" text-anchor="middle" class="lab" font-size="12">depolarize</text>
+            <text x="644" y="155" text-anchor="middle" class="sub">voltage rises</text>
+          </g>
+          <line x1="604" y1="143" x2="584" y2="143" stroke="var(--signal)" stroke-width="2" marker-end="url(#arS)" transform="translate(0,0)"/>
+
+          <!-- Ca channel -->
+          <g class="node" tabindex="0" role="button" data-k="cav" aria-label="Voltage-gated calcium channel">
+            <rect class="hit box" x="744" y="54" width="36" height="34" rx="7" fill="var(--surface)" stroke="var(--signal)" stroke-width="2"/>
+            <text x="790" y="44" class="sub">Ca²⁺ channel (open)</text>
+          </g>
+          <line x1="700" y1="137" x2="752" y2="98" stroke="var(--signal)" stroke-width="2" marker-end="url(#arS)"/>
+          <text x="706" y="112" class="edge">opens</text>
+
+          <g class="node" tabindex="0" role="button" data-k="calcium" aria-label="Calcium influx">
+            <circle class="hit box" cx="762" cy="30" r="15" fill="var(--sunk)" stroke="var(--signal)" stroke-width="1.6"/>
+            <text x="762" y="35" text-anchor="middle" class="lab" font-size="10">Ca²⁺</text>
+          </g>
+          <line x1="762" y1="92" x2="762" y2="186" stroke="var(--signal)" stroke-width="2" marker-end="url(#arS)"/>
+          <text x="772" y="140" class="edge">influx</text>
+
+          <!-- granules -->
+          <g class="node" tabindex="0" role="button" data-k="granule" aria-label="Insulin granule exocytosis">
+            <circle class="hit box" cx="762" cy="222" r="30" fill="var(--surface)" stroke="var(--signal)" stroke-width="1.8"/>
+            <circle cx="762" cy="222" r="13" fill="var(--signal)" fill-opacity=".55"/>
+            <text x="762" y="272" text-anchor="middle" class="lab" font-size="12">granule</text>
+            <text x="762" y="288" text-anchor="middle" class="sub">exocytosis</text>
+          </g>
+          <path d="M792 206 Q856 160 852 92" fill="none" stroke="var(--signal)" stroke-width="2" marker-end="url(#arS)"/>
+          <g class="node" tabindex="0" role="button" data-k="insulin" aria-label="Insulin and C-peptide released">
+            <rect class="hit box" x="788" y="12" width="104" height="36" rx="4" fill="var(--signal)" stroke="var(--signal)"/>
+            <text x="840" y="27" text-anchor="middle" class="lab" font-size="12" fill="var(--surface)">insulin out</text>
+            <text x="840" y="41" text-anchor="middle" class="sub" fill="var(--surface)" fill-opacity=".85">+ C-peptide</text>
+          </g>
+
+          <!-- GSIS bracket -->
+          <path d="M40 374 L40 384 L868 384 L868 374" fill="none" stroke="currentColor" stroke-opacity=".3" stroke-width="1.4"/>
+          <g class="node" tabindex="0" role="button" data-k="gsis" aria-label="Glucose-stimulated insulin secretion">
+            <rect class="hit box" x="330" y="392" width="248" height="28" rx="4" fill="var(--sunk)" stroke="currentColor" stroke-opacity=".3"/>
+            <text x="454" y="411" text-anchor="middle" class="lab" font-size="12">glucose-stimulated insulin secretion</text>
+          </g>
+        </svg>
+        </div>
+        <figcaption><b>A.</b> Energy is also the sensor. <button class="t" data-k="oxphos">OXPHOS</button> inside the mitochondrion recharges <button class="t" data-k="adp">ADP</button> into <button class="t" data-k="atp">ATP</button>; the rising <button class="t" data-k="ratio">ATP:ADP ratio</button> is what the cell reads as "glucose is high." Break the mitochondria and the cell can be alive, full of insulin, and still unable to tell. That is a <em>metabolically silent</em> beta cell.</figcaption>
+      </figure>
+
+      <!-- PANEL B -->
+      <figure>
+        <div class="plabel"><span class="n">PANEL B</span><b>The hypothesis we retired</b></div>
+        <div class="scroller">
+        <svg class="fig" viewBox="0 0 900 400" role="img" aria-label="The proposed self-sustaining loop: interferon alpha raises mitochondrial ROS, which accumulates mitochondrial double-stranded RNA, which escapes when SOD2 fails and activates MDA5, producing more interferon. Two steps are marked as contradicted by evidence in human beta cells.">
+          <defs>
+            <marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0 0 L10 5 L0 10 z" fill="var(--immune)"/>
+            </marker>
+          </defs>
+
+          <text x="16" y="24" class="sub">PROPOSED LOOP — MITOCHONDRION AS AGGRESSOR</text>
+
+          <!-- ring arrows -->
+          <path d="M360 86 Q600 92 648 168" fill="none" stroke="var(--immune)" stroke-width="2.2" marker-end="url(#ar2)"/>
+          <path d="M676 240 Q640 318 520 328" fill="none" stroke="var(--immune)" stroke-width="2.2" marker-end="url(#ar2)"/>
+          <path d="M330 328 Q210 318 176 246" fill="none" stroke="var(--immune)" stroke-width="2.2" marker-end="url(#ar2)"/>
+          <path d="M196 166 Q244 92 400 84" fill="none" stroke="var(--immune)" stroke-width="2.2" marker-end="url(#ar2)"/>
+
+          <!-- node 1 IFN -->
+          <g class="node" tabindex="0" role="button" data-k="ifn" aria-label="Interferon alpha">
+            <rect class="hit box" x="356" y="52" width="160" height="46" rx="4" fill="var(--immune)" stroke="var(--immune)"/>
+            <text x="436" y="73" text-anchor="middle" class="lab" font-size="13" fill="var(--surface)">interferon-α</text>
+            <text x="436" y="89" text-anchor="middle" class="sub" fill="var(--surface)" fill-opacity=".85">type I IFN signal</text>
+          </g>
+
+          <!-- node 2 mtROS -->
+          <g class="node" tabindex="0" role="button" data-k="mtros" aria-label="Mitochondrial ROS">
+            <rect class="hit box" x="648" y="162" width="168" height="52" rx="4" fill="var(--surface)" stroke="var(--energy)" stroke-width="2"/>
+            <text x="732" y="184" text-anchor="middle" class="lab" font-size="13">mtROS ↑</text>
+            <text x="732" y="200" text-anchor="middle" class="sub">superoxide leak</text>
+          </g>
+
+          <!-- node 3 mt-dsRNA -->
+          <g class="node" tabindex="0" role="button" data-k="mtdsrna" aria-label="Mitochondrial double-stranded RNA escapes">
+            <rect class="hit box" x="346" y="304" width="180" height="52" rx="4" fill="var(--surface)" stroke="var(--energy)" stroke-width="2"/>
+            <text x="436" y="326" text-anchor="middle" class="lab" font-size="13">mt-dsRNA escapes</text>
+            <text x="436" y="342" text-anchor="middle" class="sub">matrix → cytosol</text>
+          </g>
+
+          <!-- node 4 MDA5 -->
+          <g class="node" tabindex="0" role="button" data-k="mda5" aria-label="MDA5 sensor">
+            <rect class="hit box" x="60" y="162" width="164" height="52" rx="4" fill="var(--surface)" stroke="var(--immune)" stroke-width="2"/>
+            <text x="142" y="184" text-anchor="middle" class="lab" font-size="13">MDA5 fires</text>
+            <text x="142" y="200" text-anchor="middle" class="sub">IFIH1 — a T1D risk gene</text>
+          </g>
+
+          <!-- gate: SOD2 -->
+          <g class="node" tabindex="0" role="button" data-k="sod2" aria-label="SOD2 gate">
+            <rect class="hit box" x="650" y="262" width="150" height="40" rx="20" fill="var(--sunk)" stroke="var(--energy)" stroke-width="1.6" stroke-dasharray="5 4"/>
+            <text x="725" y="287" text-anchor="middle" class="lab" font-size="12">gate: SOD2 fails</text>
+          </g>
+
+          <!-- refutation 1 -->
+          <g>
+            <line x1="492" y1="98" x2="560" y2="150" stroke="var(--immune)" stroke-width="2.5"/>
+            <line x1="560" y1="98" x2="492" y2="150" stroke="var(--immune)" stroke-width="2.5"/>
+            <text x="576" y="118" class="strike">✕ contradicted — 2026 donor data</text>
+            <text x="576" y="134" class="sub">mtROS response is LOWER in T1D beta cells</text>
+          </g>
+
+          <!-- refutation 2 -->
+          <g>
+            <line x1="568" y1="300" x2="612" y2="336" stroke="var(--immune)" stroke-width="2.5"/>
+            <line x1="612" y1="300" x2="568" y2="336" stroke="var(--immune)" stroke-width="2.5"/>
+            <text x="240" y="384" class="strike">✕ contradicted — 2021 human beta cells</text>
+            <text x="240" y="398" class="sub">forced mt-dsRNA produced no interferon response</text>
+          </g>
+
+          <text x="436" y="200" text-anchor="middle" class="edge" font-size="12">self-sustaining?</text>
+          <text x="436" y="218" text-anchor="middle" class="sub">no trigger needed once running</text>
+        </svg>
+        </div>
+        <figcaption><b>B.</b> The appeal was unification: it would have folded mitochondrial loss and the interferon loop into one mechanism, with a genetically validated sensor — <button class="t" data-k="mda5">MDA5</button>, encoded by <span class="gene">IFIH1</span> — in the middle. Two independent findings in <em>human beta cells specifically</em> broke it. The loop needs mitochondria to generate a danger signal, and they do not appear to.</figcaption>
+      </figure>
+
+      <!-- PANEL C -->
+      <figure>
+        <div class="plabel"><span class="n">PANEL C</span><b>The reframe: a defense that runs out</b></div>
+        <div class="scroller">
+        <svg class="fig" viewBox="0 0 900 350" role="img" aria-label="The reframe: chronic interferon repeatedly demands a protective mitochondrial ROS burst; the beta cell's already-low antioxidant reserve is exhausted, OXPHOS degrades, the ATP to ADP signal flattens, insulin secretion fails, and the silent stressed cell is then targeted by T cells.">
+          <defs>
+            <marker id="ar3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0 0 L10 5 L0 10 z" fill="currentColor"/>
+            </marker>
+            <marker id="ar3i" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0 0 L10 5 L0 10 z" fill="var(--immune)"/>
+            </marker>
+          </defs>
+
+          <text x="16" y="24" class="sub">MITOCHONDRION AS CASUALTY — DEFENSE EXHAUSTED, NOT WEAPON FIRED</text>
+
+          <!-- declining capacity curve -->
+          <path d="M60 268 C 250 272, 430 290, 600 318 S 790 336, 840 338" fill="none" stroke="var(--energy)" stroke-width="2.5" stroke-opacity=".55"/>
+          <text x="66" y="258" class="sub">adaptive reserve</text>
+          <text x="706" y="330" class="sub">exhausted</text>
+
+          <!-- step 1 -->
+          <g class="node" tabindex="0" role="button" data-k="chronic" aria-label="Chronic systemic interferon exposure">
+            <rect class="hit box" x="30" y="60" width="150" height="56" rx="4" fill="var(--immune)" stroke="var(--immune)"/>
+            <text x="105" y="83" text-anchor="middle" class="lab" font-size="12.5" fill="var(--surface)">chronic IFN-α</text>
+            <text x="105" y="99" text-anchor="middle" class="sub" fill="var(--surface)" fill-opacity=".85">systemic, years</text>
+          </g>
+          <line x1="184" y1="88" x2="214" y2="88" stroke="currentColor" stroke-width="2" marker-end="url(#ar3)"/>
+
+          <!-- step 2 -->
+          <g class="node" tabindex="0" role="button" data-k="burst" aria-label="Protective mtROS antiviral burst">
+            <rect class="hit box" x="218" y="52" width="168" height="72" rx="4" fill="var(--surface)" stroke="var(--energy)" stroke-width="2"/>
+            <text x="302" y="76" text-anchor="middle" class="lab" font-size="12.5">mtROS burst</text>
+            <text x="302" y="92" text-anchor="middle" class="sub">protective, required</text>
+            <text x="302" y="110" text-anchor="middle" class="sub">switches on ISGs</text>
+          </g>
+          <line x1="390" y1="88" x2="420" y2="88" stroke="currentColor" stroke-width="2" marker-end="url(#ar3)"/>
+          <text x="405" y="78" text-anchor="middle" class="edge">again</text>
+
+          <!-- step 3 -->
+          <g class="node" tabindex="0" role="button" data-k="reserve" aria-label="Low antioxidant reserve exhausted">
+            <rect class="hit box" x="424" y="44" width="186" height="88" rx="4" fill="var(--sunk)" stroke="var(--energy)" stroke-width="2.4"/>
+            <text x="517" y="68" text-anchor="middle" class="lab" font-size="12.5">reserve runs out</text>
+            <text x="517" y="86" text-anchor="middle" class="sub">SOD2 ↓ under stress</text>
+            <text x="517" y="102" text-anchor="middle" class="sub">catalase, GPX low at baseline</text>
+            <text x="517" y="122" text-anchor="middle" class="sub">beta cells start under-armored</text>
+          </g>
+          <line x1="614" y1="88" x2="644" y2="88" stroke="currentColor" stroke-width="2" marker-end="url(#ar3)"/>
+
+          <!-- step 4 -->
+          <g class="node" tabindex="0" role="button" data-k="oxdecay" aria-label="OXPHOS capacity degrades">
+            <rect class="hit box" x="648" y="52" width="170" height="72" rx="4" fill="var(--surface)" stroke="var(--energy)" stroke-width="2"/>
+            <text x="733" y="76" text-anchor="middle" class="lab" font-size="12.5">OXPHOS degrades</text>
+            <text x="733" y="92" text-anchor="middle" class="sub">SDHC and others down</text>
+            <text x="733" y="110" text-anchor="middle" class="sub">in NON-infiltrated islets</text>
+          </g>
+          <path d="M733 128 L733 160" stroke="currentColor" stroke-width="2" marker-end="url(#ar3)"/>
+
+          <!-- step 5 -->
+          <g class="node" tabindex="0" role="button" data-k="flat" aria-label="ATP to ADP ratio flattens">
+            <rect class="hit box" x="638" y="164" width="190" height="50" rx="4" fill="var(--sunk)" stroke="var(--energy)" stroke-width="1.6"/>
+            <text x="733" y="185" text-anchor="middle" class="lab" font-size="12.5">ATP : ADP flattens</text>
+            <text x="733" y="201" text-anchor="middle" class="sub">the sensor stops reading</text>
+          </g>
+          <line x1="634" y1="189" x2="600" y2="189" stroke="currentColor" stroke-width="2" marker-end="url(#ar3)"/>
+
+          <!-- step 6 -->
+          <g class="node" tabindex="0" role="button" data-k="silent" aria-label="Metabolically silent beta cell">
+            <rect class="hit box" x="398" y="156" width="198" height="66" rx="4" fill="var(--surface)" stroke="var(--signal)" stroke-width="2.4"/>
+            <text x="497" y="180" text-anchor="middle" class="lab" font-size="12.5">silent beta cell</text>
+            <text x="497" y="196" text-anchor="middle" class="sub">alive, full of insulin,</text>
+            <text x="497" y="212" text-anchor="middle" class="sub">not secreting</text>
+          </g>
+          <line x1="394" y1="189" x2="358" y2="189" stroke="currentColor" stroke-width="2" marker-end="url(#ar3)"/>
+
+          <!-- step 7 -->
+          <g class="node" tabindex="0" role="button" data-k="hla1" aria-label="HLA class I hyperexpression">
+            <rect class="hit box" x="178" y="160" width="176" height="58" rx="4" fill="var(--sunk)" stroke="var(--immune)" stroke-width="1.8"/>
+            <text x="266" y="183" text-anchor="middle" class="lab" font-size="12.5">stressed, HLA-I ↑</text>
+            <text x="266" y="199" text-anchor="middle" class="sub">now a visible target</text>
+          </g>
+          <path d="M266 222 L266 252" stroke="var(--immune)" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#ar3i)"/>
+          <text x="278" y="242" class="edge">later</text>
+
+          <!-- step 8 -->
+          <g class="node" tabindex="0" role="button" data-k="tcell" aria-label="Cytotoxic T cells arrive">
+            <rect class="hit box" x="168" y="256" width="196" height="52" rx="26" fill="var(--immune)" stroke="var(--immune)"/>
+            <text x="266" y="278" text-anchor="middle" class="lab" font-size="12.5" fill="var(--surface)">CD8 T cells arrive</text>
+            <text x="266" y="294" text-anchor="middle" class="sub" fill="var(--surface)" fill-opacity=".85">insulitis — the last step</text>
+          </g>
+        </svg>
+        </div>
+        <figcaption><b>C.</b> Same organelle, opposite role. Mitochondrial loss becomes the <em>consequence</em> of a stress response that gave out, not the generator of the signal that starts the disease. <button class="t" data-k="insulitis">Insulitis</button> moves to the end of the sequence, which matches the <button class="t" data-k="npod">nPOD</button> finding that function is already impaired in islets with no immune cells in them at all.</figcaption>
+      </figure>
+
+      <!-- EVIDENCE -->
+      <figure>
+        <div class="plabel"><span class="n">EVIDENCE</span><b>The donor result that flipped it</b></div>
+        <div class="donors">
+          <div class="drow">
+            <div class="dname">No diabetes<span>control donors</span></div>
+            <div class="bar"><i style="width:88%"></i></div>
+            <div class="dval">high</div>
+          </div>
+          <div class="drow">
+            <div class="dname">Autoantibody+<span>pre-clinical</span></div>
+            <div class="bar"><i style="width:80%"></i></div>
+            <div class="dval">high</div>
+          </div>
+          <div class="drow">
+            <div class="dname">Type 1 diabetes<span>residual beta cells</span></div>
+            <div class="bar"><i class="low" style="width:26%"></i></div>
+            <div class="dval">low</div>
+          </div>
+        </div>
+        <figcaption>Strength of the <button class="t" data-k="burst">mtROS-dependent antiviral gene signature</button> across donor groups, as reported in 2026. Our old model predicted T1D beta cells would show <em>more</em> mitochondrial ROS driving damage. They show less of the response. Bars are schematic — they encode the reported direction, not published effect sizes.</figcaption>
+      </figure>
+
+      <div class="note">
+        <h3>What would settle it</h3>
+        <p>The decisive measurement is whether <button class="t" data-k="sod2">SOD2</button> and the antiviral-ROS signature are already depressed in <button class="t" data-k="aab">autoantibody-positive</button> donors, before clinical onset. If the defense fails first, it is upstream and causal. If it only drops after diagnosis, it is downstream wreckage and the reframe merely describes damage.</p>
+        <p>The reframe also reverses a therapeutic direction. Under the old loop, a mitochondria-targeted antioxidant such as <button class="t" data-k="mitotempo">MitoTEMPO</button> would break the cycle. Under the reframe, blunting the burst would suppress a response the beta cell needs.</p>
+      </div>
+
+      <div class="index">
+        <h3>Every term on this page</h3>
+        <div class="ilist" id="ilist"></div>
+      </div>
+    </div>
+
+    <!-- READER -->
+    <aside class="reader" id="reader" aria-live="polite">
+      <div class="rhead">
+        <span>Specimen</span>
+        <button class="close" id="close" aria-label="Close">×</button>
+      </div>
+      <div class="rbody" id="rbody"></div>
+    </aside>
+  </div>
+
+  <footer>A working research figure, not medical guidance. Panel C is this project's current hypothesis, not established consensus; the mtROS donor finding it rests on concerns the acute antiviral response and does not rule out chronic ROS being harmful on a longer timescale.</footer>
+</div>
+
+<script>
+const G = {
+  atp:{t:"ATP",f:"Adenosine triphosphate",tag:["molecule","energy"],
+    b:"The cell's energy currency. A molecule with three phosphate groups chained together; snapping off the third releases usable energy and leaves ADP. Almost every process that costs energy pays in ATP.",
+    w:"In a beta cell, ATP is not only fuel. Mitochondria make it in proportion to how much glucose arrived, so the amount of ATP present is itself a measurement of blood sugar.",r:["adp","ratio","oxphos","mito"]},
+  adp:{t:"ADP",f:"Adenosine diphosphate",tag:["molecule","energy"],
+    b:"ATP with one phosphate removed — the discharged form. Mitochondria recharge ADP back into ATP continuously, so the two interconvert all day rather than being consumed.",
+    w:"What matters is not how much ATP exists but how much ATP there is relative to ADP. ADP is the baseline the signal is measured against.",r:["atp","ratio","oxphos"]},
+  ratio:{t:"ATP:ADP ratio",f:"The actual glucose signal",tag:["signal"],
+    b:"The proportion of charged to discharged energy carriers. When glucose is plentiful, mitochondria convert ADP to ATP faster, so the ratio climbs.",
+    w:"This is the hinge of the whole mechanism. The ratio physically gates an ion channel, which is how a metabolic fact becomes an electrical event. If mitochondria degrade, the ratio stops rising and the cell goes deaf to glucose even though nothing is wrong with its insulin.",r:["atp","adp","katp","gsis"]},
+  mito:{t:"Mitochondrion",f:"plural: mitochondria",tag:["organelle"],
+    b:"The organelle that performs oxidative phosphorylation. It has two membranes; the inner one is folded into cristae to pack in more surface area, and it encloses the matrix. It carries its own small circular genome, a relic of its bacterial ancestry.",
+    w:"The center of this project's model. Its circular, bidirectionally transcribed genome is also why mitochondria were a candidate source of double-stranded RNA — the hypothesis in Panel B.",r:["oxphos","matrix","etc","mtdsrna","mtros"]},
+  matrix:{t:"Mitochondrial matrix",f:"the innermost compartment",tag:["anatomy"],
+    b:"The space enclosed by the inner mitochondrial membrane, where the mitochondrial genome sits and where SOD2 works.",
+    w:"The Draw-and-Release model turned on this compartment: mitochondrial dsRNA was proposed to accumulate here harmlessly, becoming dangerous only if it escaped into the cytosol.",r:["mito","sod2","mtdsrna"]},
+  oxphos:{t:"OXPHOS",f:"Oxidative phosphorylation",tag:["process","energy"],
+    b:"The chain of protein complexes in the inner mitochondrial membrane that passes electrons down an energy gradient and uses the released energy to attach a phosphate back onto ADP, making ATP.",
+    w:"The nPOD donor work found expression of OXPHOS components decreased in T1D beta cells, including the succinate dehydrogenase subunit SDHC — direct evidence that the energy machinery itself is degraded.",r:["atp","etc","mito","sdhc","oxdecay"]},
+  etc:{t:"Electron transport chain",f:"the complexes that do OXPHOS",tag:["process"],
+    b:"Four protein complexes plus two carriers, strung along the inner membrane. Electrons from nutrients hop between them; the energy pumps protons across the membrane, and the returning proton flow drives ATP synthase.",
+    w:"The chain is imperfect. A small fraction of electrons leak and reduce oxygen to superoxide — which is the origin of mitochondrial ROS.",r:["oxphos","mtros","superoxide","sdhc"]},
+  betacell:{t:"Beta cell",f:"pancreatic β-cell",tag:["cell"],
+    b:"The insulin-producing cell of the pancreatic islet. Clusters with alpha cells (glucagon), delta cells (somatostatin) and others.",
+    w:"It is unusually poorly defended against oxidative stress: its antioxidant enzymes are low compared with other tissues and even with neighboring alpha cells. Little margin for error is a theme of the reframe.",r:["catalase","sod2","islet","gsis","t1d"]},
+  gsis:{t:"GSIS",f:"Glucose-stimulated insulin secretion",tag:["process"],
+    b:"The full chain from glucose arriving to insulin leaving: transport in, glucokinase, glycolysis, OXPHOS, rising ATP:ADP, K-ATP closure, depolarization, calcium entry, granule fusion.",
+    w:"nPOD measured exactly this in living pancreas slices and found it impaired — equally in islets with immune infiltration and islets without. That symmetry is the foundational reframe of this whole project.",r:["ratio","katp","granule","npod","insulitis"]},
+  glucose:{t:"Glucose",f:"blood sugar",tag:["molecule"],
+    b:"The sugar the beta cell measures. It cannot cross the membrane unaided and enters through GLUT transporters.",
+    w:"Chronically high glucose adds metabolic and oxidative load, which is the basis of the parked glucose–IFN vicious-cycle hypothesis in this project.",r:["glut","gck","glycolysis"]},
+  glut:{t:"GLUT transporter",f:"GLUT1 / GLUT2",tag:["protein"],
+    b:"A channel protein in the plasma membrane that lets glucose diffuse into the cell. It does not control the rate much — it stays open and keeps internal glucose tracking blood glucose.",
+    w:"The nPOD slice work found decreases in glucose-import proteins too, so the defect is spread across the pathway rather than sitting at one broken step.",r:["glucose","gck","gsis"]},
+  gck:{t:"Glucokinase",f:"hexokinase IV",tag:["enzyme"],
+    b:"The enzyme that attaches a phosphate to incoming glucose, trapping it inside the cell. Unlike related enzymes it does not saturate at normal blood sugar, so its rate keeps rising as glucose rises.",
+    w:"Often called the cell's glucose sensor, because it sets the pace of everything downstream. vTv's cadisegliatin, in Phase 3 for T1D, is a glucokinase activator.",r:["glucose","glycolysis","gsis"]},
+  glycolysis:{t:"Glycolysis",f:"glucose → pyruvate",tag:["process"],
+    b:"The ten-step cytosolic pathway that splits glucose into pyruvate, yielding a small amount of ATP directly and feeding the mitochondrion its main substrate.",
+    w:"Downregulated in T1D beta cells in the nPOD data, alongside glucose import and OXPHOS.",r:["gck","oxphos","mito"]},
+  katp:{t:"K-ATP channel",f:"ATP-sensitive potassium channel",tag:["protein","signal"],
+    b:"A potassium channel that is held open at rest, letting positive charge leak out and keeping the cell electrically quiet. ATP binding shuts it.",
+    w:"This is where metabolism becomes electricity. The channel is the physical reader of the ATP:ADP ratio — and it is the target of sulfonylurea diabetes drugs, which force it shut.",r:["ratio","depol","atp"]},
+  depol:{t:"Depolarization",f:"membrane voltage rises",tag:["signal"],
+    b:"With the potassium leak shut, positive charge builds inside and the membrane voltage climbs toward zero. This is the same basic event that fires a neuron.",
+    w:"Depolarization is what voltage-gated calcium channels are waiting for. One shut channel thus opens a different one.",r:["katp","cav","calcium"]},
+  cav:{t:"Voltage-gated Ca²⁺ channel",f:"VGCC",tag:["protein"],
+    b:"A channel that stays closed until the membrane voltage rises, then opens and lets calcium rush in from outside, where it is far more concentrated.",
+    w:"Verapamil, tested in this project's WAVE-T1D combination arm, is a calcium channel blocker — though its beta-cell benefit is attributed to suppressing TXNIP rather than to blocking secretion.",r:["depol","calcium","granule"]},
+  calcium:{t:"Calcium influx",f:"Ca²⁺",tag:["ion","signal"],
+    b:"A sharp rise in intracellular calcium, the near-universal trigger for a cell to release something. Here it causes insulin granules to fuse with the membrane.",
+    w:"nPOD measured calcium mobilization directly in live pancreas slices and found it diminished in T1D donors — the cleanest single readout that the switch has failed.",r:["cav","granule","gsis","npod"]},
+  granule:{t:"Insulin granule",f:"secretory vesicle",tag:["organelle"],
+    b:"A membrane-bound package holding crystallized insulin, pre-made and waiting. Calcium makes it fuse with the plasma membrane and dump its contents outside — exocytosis.",
+    w:"Granules can be full while the cell secretes nothing. That is why a silent beta cell is not a dead one, and why restoring the signal could in principle restore function.",r:["calcium","insulin","cpeptide","silent"]},
+  insulin:{t:"Insulin",f:"the hormone",tag:["hormone"],
+    b:"The hormone that tells muscle, fat and liver to take up glucose. Made as proinsulin, then cleaved into insulin plus a leftover connecting fragment.",
+    w:"Injected insulin is indistinguishable from the body's own in most assays, which is why trials measure C-peptide instead to prove a cell is still working.",r:["cpeptide","granule","betacell"]},
+  cpeptide:{t:"C-peptide",f:"connecting peptide",tag:["biomarker"],
+    b:"The fragment cut out of proinsulin when insulin is made, released in equal amounts. It has little activity of its own.",
+    w:"The field's standard proof of surviving beta cells. Every trial in this project — teplizumab, baricitinib, SAB-142, islet transplants — is judged on preserved or restored C-peptide.",r:["insulin","granule","t1d"]},
+  mtros:{t:"mtROS",f:"Mitochondrial reactive oxygen species",tag:["chemistry"],
+    b:"Reactive oxygen molecules, chiefly superoxide, produced as a by-product of electron leak from the transport chain.",
+    w:"The pivot of the whole reframe. Long treated as pure damage; the 2026 donor work describes it instead as a signaling intermediate the beta cell needs in order to switch on antiviral genes quickly.",r:["superoxide","etc","sod2","burst","mitotempo"]},
+  superoxide:{t:"Superoxide",f:"O₂•⁻",tag:["chemistry"],
+    b:"Oxygen that has picked up one extra electron, leaving it unstable and reactive. The first ROS species produced by leaking mitochondria.",
+    w:"SOD2 exists specifically to convert it into hydrogen peroxide, which is tamer and can be cleared by other enzymes.",r:["mtros","sod2","catalase"]},
+  sod2:{t:"SOD2",f:"Manganese superoxide dismutase",tag:["enzyme","defense"],
+    b:"The antioxidant enzyme inside the mitochondrial matrix that converts superoxide into hydrogen peroxide. The matrix's primary defense against its own leakage.",
+    w:"It plays both roles in this story. In Panel B it is the gate whose failure would release dsRNA. In Panel C it is the defense that collapses: in human beta cells, oxidative stress reduces SOD2 expression — a defense weakening under load rather than ramping up.",r:["superoxide","mtros","catalase","reserve","matrix"]},
+  catalase:{t:"Catalase and GPX",f:"glutathione peroxidase",tag:["enzyme","defense"],
+    b:"Enzymes that destroy hydrogen peroxide, completing the detoxification SOD2 starts.",
+    w:"Beta cells express these at strikingly low levels — lower than other tissues and lower than neighboring alpha cells in the same islet. They begin life with thin armor, which is why an exhaustion model is plausible.",r:["sod2","betacell","reserve"]},
+  mtdsrna:{t:"mt-dsRNA",f:"Mitochondrial double-stranded RNA",tag:["molecule"],
+    b:"Double-stranded RNA formed because the circular mitochondrial genome is transcribed from both strands at once, so complementary transcripts can anneal into duplexes.",
+    w:"The proposed danger signal in Panel B. A 2021 study found its accumulation in human beta cells depends on cell division, and that forcing it to accumulate produced no interferon response. Mature beta cells barely divide.",r:["dsrna","mito","mda5","pnpt1","matrix"]},
+  dsrna:{t:"Double-stranded RNA",f:"dsRNA",tag:["molecule"],
+    b:"RNA paired into a duplex. Most of a cell's own RNA is single-stranded, so long double-stranded RNA in the cytosol is a classic signature of a replicating virus.",
+    w:"The immune system reads dsRNA as 'virus present.' Any self-derived dsRNA that reaches the cytosol therefore risks triggering an antiviral response against nothing.",r:["mtdsrna","mda5","adar1","ifn"]},
+  mda5:{t:"MDA5",f:"gene: IFIH1",tag:["sensor","genetics"],
+    b:"A cytosolic sensor that recognizes long double-stranded RNA and triggers type I interferon production.",
+    w:"What made Panel B so attractive: IFIH1 is one of the strongest non-HLA T1D risk genes. Risk variants raise its activity; rare loss-of-function variants protect. A mechanism running through MDA5 would have been genetically pre-validated.",r:["dsrna","ifn","mtdsrna","t1d"]},
+  ifn:{t:"Interferon-α",f:"type I interferon",tag:["cytokine"],
+    b:"A cytokine released by cells that believe they are infected. It signals through the IFNAR receptor into the JAK-STAT pathway and switches on hundreds of defensive genes.",
+    w:"The most compelling unifying candidate in this project. IFN-α alone induces HLA class I overexpression and ER stress in human beta cells — two hallmarks of early T1D — without any immune cell present.",r:["isg","hla1","erstress","jak","mda5"]},
+  isg:{t:"Interferon-stimulated genes",f:"ISGs",tag:["genetics"],
+    b:"The several hundred genes switched on downstream of interferon signaling. Their collective activity is measurable as an interferon signature.",
+    w:"The 2026 finding is specifically that mtROS is required for rapid ISG induction, and that the gene signature of ROS-producing cells is diminished in residual T1D beta cells.",r:["ifn","mtros","burst"]},
+  jak:{t:"JAK-STAT",f:"the IFN signaling pathway",tag:["pathway"],
+    b:"The kinase cascade carrying the signal from the interferon receptor to the nucleus. JAK1 and TYK2 phosphorylate STAT proteins, which then switch on ISGs.",
+    w:"Druggable, and drugged: baricitinib is a JAK1/2 inhibitor. BANDIT showed it preserves beta-cell function while taken, and that benefit wanes after stopping — suppression without reset.",r:["ifn","isg","tyk2"]},
+  tyk2:{t:"TYK2",f:"tyrosine kinase 2",tag:["genetics"],
+    b:"A kinase in the interferon receptor complex. Partial loss-of-function variants are protective against T1D.",
+    w:"A second piece of human genetics pointing at interferon, and the rationale for selective TYK2 inhibitors alongside baricitinib.",r:["jak","ifn","mda5"]},
+  hla1:{t:"HLA class I",f:"MHC class I",tag:["immunology"],
+    b:"Surface molecules that display fragments of a cell's internal proteins so cytotoxic T cells can inspect them. Every nucleated cell carries them.",
+    w:"Hyperexpression across islets is a hallmark of T1D, it is driven by interferon, and it appears in islets with no infiltrating immune cells. A stressed beta cell makes itself more visible before anything arrives to look.",r:["ifn","tcell","insulitis","silent"]},
+  erstress:{t:"ER stress",f:"unfolded protein response",tag:["process"],
+    b:"Strain on the endoplasmic reticulum, the compartment that folds proteins. Beta cells run it hard because they manufacture enormous quantities of insulin.",
+    w:"Connects to the SERCA thread: losing SERCA2 depletes ER calcium and triggers this response. Evans-Molina's work showed SERCA activation delays diabetes in animal models.",r:["ifn","hla1","betacell"]},
+  insulitis:{t:"Insulitis",f:"islet immune infiltration",tag:["pathology"],
+    b:"Immune cells invading a pancreatic islet. Long treated as the defining lesion of T1D.",
+    w:"It is patchy. In nPOD pancreases, infiltrated islets are a minority even near diagnosis, and many islets losing insulin show no immune cells. That observation is what demoted the immune attack from first cause to amplifier.",r:["npod","tcell","gsis","silent"]},
+  npod:{t:"nPOD",f:"Network for Pancreatic Organ Donors with Diabetes",tag:["resource"],
+    b:"A biobank that collects and distributes pancreas tissue from deceased organ donors — people without diabetes, people with islet autoantibodies but no diabetes, and people with T1D.",
+    w:"The reason this project can reason about human beta cells at all. You cannot biopsy a living pancreas safely, so donor tissue is the only window into what happens before diagnosis.",r:["hpap","aab","insulitis","gsis"]},
+  hpap:{t:"HPAP",f:"Human Pancreas Analysis Program",tag:["resource"],
+    b:"A companion consortium to nPOD, focused on deep molecular profiling — single-cell RNA sequencing and chromatin accessibility across donor groups.",
+    w:"Where the gene-expression comparisons across control, autoantibody-positive and T1D donors come from, including the stress-signature analyses.",r:["npod","aab","isg"]},
+  aab:{t:"Autoantibody-positive",f:"AAb+ / stage 1–2 T1D",tag:["staging"],
+    b:"Someone whose immune system has produced antibodies against islet proteins but who still has normal or near-normal glucose. Two or more autoantibodies defines stage 1.",
+    w:"The most informative donor group in the whole investigation. These people are mid-process. Anything already abnormal in their beta cells is a candidate cause; anything normal is probably a consequence.",r:["npod","t1d","insulitis"]},
+  t1d:{t:"Type 1 diabetes",f:"T1D",tag:["disease"],
+    b:"Loss of insulin-producing beta cells, leaving lifelong dependence on injected insulin. Long described as a straightforward T-cell-mediated autoimmune disease.",
+    w:"This project's working model is less simple: beta-cell stress and interferon signaling can begin before, and without, immune infiltration, with the autoimmune attack amplifying damage that is already underway.",r:["betacell","insulitis","aab","cpeptide"]},
+  adar1:{t:"ADAR1",f:"adenosine deaminase acting on RNA",tag:["enzyme"],
+    b:"An enzyme that edits the cell's own double-stranded RNA, chemically marking it as self so that MDA5 ignores it. Losing it makes a cell's own RNA look viral.",
+    w:"The entry point to Panel B. A beta-cell ADAR knockout produces interferon-driven diabetes — but through nuclear dsRNA, not mitochondrial. The 2026 preprint proposed a mitochondrial route that human beta-cell data does not support.",r:["dsrna","mda5","mtdsrna"]},
+  pnpt1:{t:"PNPT1 and SUV3",f:"the mitochondrial degradosome",tag:["enzyme"],
+    b:"Two enzymes that rapidly destroy mitochondrial RNA transcripts before they can pair into duplexes.",
+    w:"Knocking them down is the standard way to force mt-dsRNA to accumulate. The 2021 experiment did exactly that in human beta cells and got no interferon response — the first evidence against Panel B.",r:["mtdsrna","mito","matrix"]},
+  sdhc:{t:"SDHC",f:"succinate dehydrogenase subunit C",tag:["protein"],
+    b:"Part of complex II, which sits in both the electron transport chain and the citric acid cycle.",
+    w:"Named explicitly in the nPOD results as decreased in T1D beta cells. A concrete, specific piece of the energy machinery measurably going missing.",r:["oxphos","etc","oxdecay"]},
+  tcell:{t:"Cytotoxic T cell",f:"CD8+ T cell",tag:["immunology"],
+    b:"An immune cell that inspects HLA class I displays and kills cells showing a target it recognizes. The agent of beta-cell destruction.",
+    w:"The reframe does not deny these cells kill beta cells. It moves them later in the sequence — arriving to finish off cells that are already stressed, silent and conspicuously displaying HLA class I.",r:["hla1","insulitis","silent","t1d"]},
+  mitotempo:{t:"MitoTEMPO",f:"mitochondria-targeted antioxidant",tag:["compound"],
+    b:"A superoxide scavenger chemically targeted to accumulate inside mitochondria, used experimentally to lower mtROS specifically.",
+    w:"The clearest fork between the two models. It reduced liver damage in ADAR1-knockout mice, supporting Panel B there. Under Panel C, giving it to a beta cell would suppress a protective burst — potentially making things worse.",r:["mtros","sod2","burst"]},
+  chronic:{t:"Chronic IFN exposure",f:"systemic, not local",tag:["mechanism"],
+    b:"Prolonged low-grade interferon signaling reaching the islet through the circulation rather than from immune cells sitting inside it.",
+    w:"The nPOD authors concluded that systemic inflammation, as opposed to acute infiltration, likely initiates dysfunction. That is what makes a slow exhaustion model more plausible than a local attack.",r:["ifn","insulitis","burst","npod"]},
+  burst:{t:"mtROS antiviral burst",f:"the protective response",tag:["mechanism"],
+    b:"A short, deliberate rise in mitochondrial superoxide used as a second messenger to switch on antiviral genes quickly when interferon arrives.",
+    w:"The 2026 result reframes this as adaptive, not damaging — and finds the signature of cells that can mount it enriched in non-diabetic and autoantibody-positive donors, but diminished in T1D.",r:["mtros","isg","reserve","aab"]},
+  reserve:{t:"Antioxidant reserve",f:"the capacity that runs out",tag:["mechanism"],
+    b:"The cell's total ability to absorb oxidative load — SOD2 in the matrix, catalase and glutathione peroxidase downstream, plus the thioredoxin and peroxiredoxin systems.",
+    w:"The load-bearing claim of Panel C. Beta cells start with an unusually thin reserve and reduce SOD2 further under stress, so repeated demand plausibly exhausts rather than trains it.",r:["sod2","catalase","burst","betacell"]},
+  oxdecay:{t:"OXPHOS degradation",f:"the measured endpoint",tag:["finding"],
+    b:"Progressive loss of the expression and function of oxidative phosphorylation machinery.",
+    w:"Observed in non-infiltrated islets of autoantibody-positive and T1D donors — bioenergetic, mitochondrial and protein-homeostasis signatures impaired irrespective of local insulitis.",r:["oxphos","sdhc","flat","insulitis"]},
+  flat:{t:"Flattened ATP:ADP",f:"the sensor stops reading",tag:["consequence"],
+    b:"With OXPHOS degraded, glucose no longer drives the energy ratio up enough to shut the K-ATP channel.",
+    w:"The mechanical link between mitochondrial loss and the clinical phenotype. Insulin exists, the glucose arrived, and the cell simply never finds out.",r:["ratio","katp","silent","gsis"]},
+  silent:{t:"Metabolically silent beta cell",f:"alive but not secreting",tag:["phenotype"],
+    b:"A beta cell that retains insulin and structure but no longer couples glucose to secretion.",
+    w:"Why beta-cell mass at diagnosis is higher than the loss of function suggests, and the reason therapies that restore function — rather than replace cells — remain conceivable.",r:["flat","granule","gsis","hla1"]},
+  islet:{t:"Islet of Langerhans",f:"the endocrine unit",tag:["anatomy"],
+    b:"A cluster of a few thousand hormone-producing cells scattered through the pancreas: beta, alpha, delta and others. There are roughly a million in a human pancreas.",
+    w:"Islets are what gets transplanted. The replacement therapies tracked in this project — zimislecel, SC451, the tegoprubart trials — all deliver islets or islet-like clusters.",r:["betacell","insulitis","npod"]}
+};
+
+const rbody = document.getElementById('rbody');
+const reader = document.getElementById('reader');
+const ilist  = document.getElementById('ilist');
+let current = null;
+
+function esc(s){return s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));}
+
+function show(k, scroll){
+  const e = G[k]; if(!e) return;
+  current = k;
+  const tags = e.tag.map(t=>`<span class="tag">${esc(t)}</span>`).join('');
+  const rel  = (e.r||[]).filter(x=>G[x])
+    .map(x=>`<button class="chip" data-k="${x}">${esc(G[x].t)}</button>`).join('');
+  rbody.innerHTML =
+    `<div class="tagrow">${tags}</div>`+
+    `<h2>${esc(e.t)}</h2>`+
+    (e.f?`<p class="rfull">${esc(e.f)}</p>`:'')+
+    `<p>${esc(e.b)}</p>`+
+    (e.w?`<h4 class="rsub">Why it matters here</h4><p class="why">${esc(e.w)}</p>`:'')+
+    (rel?`<h4 class="rsub">Connects to</h4><div class="rel">${rel}</div>`:'');
+  reader.classList.add('open');
+  if(scroll && window.matchMedia('(min-width:1001px)').matches){
+    reader.scrollTop = 0;
+  }
+}
+
+document.addEventListener('click', (ev)=>{
+  const hit = ev.target.closest('[data-k]');
+  if(hit){ show(hit.dataset.k, true); return; }
+  if(ev.target.closest('#close')){ reader.classList.remove('open'); }
+});
+document.addEventListener('keydown', (ev)=>{
+  if(ev.key === 'Escape'){ reader.classList.remove('open'); return; }
+  if(ev.key !== 'Enter' && ev.key !== ' ') return;
+  const hit = ev.target.closest && ev.target.closest('g[data-k]');
+  if(hit){ ev.preventDefault(); show(hit.dataset.k, true); }
+});
+
+// full index, alphabetical
+ilist.innerHTML = Object.keys(G)
+  .sort((a,b)=>G[a].t.localeCompare(G[b].t))
+  .map(k=>`<button class="chip" data-k="${k}">${esc(G[k].t)}</button>`).join('');
+
+// open on ATP, the question that started this
+show('atp', false);
+</script>
+</body>
+</html>

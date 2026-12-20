@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>T1D, Layer by Layer</title>
+  <meta name="description" content="Type 1 diabetes from plain language to molecular detail: an interactive knowledge graph, recent advances, causes, and an independent hypothesis with its corrections log.">
+  <meta name="robots" content="index,follow">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Public+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+  <style>
+    :root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+    body{margin:0;font:14px system-ui,-apple-system,"Segoe UI",sans-serif}
+    img{max-width:100%}
+    [hidden]{display:none!important}
+  </style>
+</head>
+<body>
+<style>
+/* Layout: sticky bar carrying the tabs and the reading-depth switch, then one panel per tab.
+   The graph tab is a two-pane bench (map + detail card); the reading tabs are a single measured column.
+   Palette: clinical paper and deep teal ink, with six cluster hues and one reserved crimson for caveats. */
+:root{
+  --bg:#f5f7f7; --surface:#ffffff; --sunk:#eceff0;
+  --ink:#16242b; --muted:#5a6b72; --faint:#86959c; --rule:#d7dedf;
+  --accent:#0f6e78; --accent-ink:#ffffff; --warn:#a63434; --flag:#8a5a00;
+  --c-gen:#4a4fa6; --c-env:#157f63; --c-imm:#b3402c; --c-beta:#8a6610; --c-mito:#7a3b96; --c-cure:#0f6e78; --c-root:#16242b;
+  --f-display:"Newsreader", Georgia, "Times New Roman", serif;
+  --f-body:"Public Sans", "Helvetica Neue", Arial, system-ui, sans-serif;
+  --f-mono:"IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --shadow:0 1px 2px rgba(22,36,43,.06), 0 8px 24px rgba(22,36,43,.05);
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#101a1f; --surface:#17242a; --sunk:#1e2d34;
+  --ink:#e8eef0; --muted:#9fb0b7; --faint:#7d8f96; --rule:#2c3d45;
+  --accent:#4fc3cd; --accent-ink:#0b1418; --warn:#f08a7a; --flag:#e0a94a;
+  --c-gen:#9095ee; --c-env:#49c49c; --c-imm:#ef8673; --c-beta:#dfae53; --c-mito:#c186dd; --c-cure:#4fc3cd; --c-root:#e8eef0;
+  --shadow:0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.25);
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#101a1f; --surface:#17242a; --sunk:#1e2d34;
+  --ink:#e8eef0; --muted:#9fb0b7; --faint:#7d8f96; --rule:#2c3d45;
+  --accent:#4fc3cd; --accent-ink:#0b1418; --warn:#f08a7a; --flag:#e0a94a;
+  --c-gen:#9095ee; --c-env:#49c49c; --c-imm:#ef8673; --c-beta:#dfae53; --c-mito:#c186dd; --c-cure:#4fc3cd; --c-root:#e8eef0;
+  --shadow:0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.25);
+  color-scheme:dark}
+
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.6;-webkit-text-size-adjust:100%}
+.gut{padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px))}
+.inner{max-width:1280px;margin:0 auto}
+.col{max-width:860px;margin:0 auto}
+a{color:var(--accent)}
+h1,h2,h3,h4{font-family:var(--f-display);font-weight:600;line-height:1.18;text-wrap:balance;margin:0}
+.mono{font-family:var(--f-mono)}
+
+/* ── top bar ── */
+.topbar{position:sticky;top:env(safe-area-inset-top, 0px);z-index:20;background:color-mix(in srgb, var(--surface) 92%, transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--rule)}
+.topbar .inner{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding-block:10px}
+.brand{display:flex;flex-direction:column;gap:1px;margin-right:auto;min-width:0}
+.brand b{font-family:var(--f-display);font-weight:600;font-size:19px;letter-spacing:-.01em}
+.brand span{font-family:var(--f-mono);font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.depth{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.depth>span{font-family:var(--f-mono);font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.seg{display:flex;background:var(--sunk);border:1px solid var(--rule);border-radius:999px;padding:2px}
+.seg button{font:inherit;font-size:13px;font-weight:600;border:0;background:none;color:var(--muted);padding:5px 13px;border-radius:999px;cursor:pointer;white-space:nowrap}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.tabs{border-bottom:1px solid var(--rule);background:var(--surface)}
+.tabs .inner{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+.tabs .inner::-webkit-scrollbar{display:none}
+.tabs button{font:inherit;font-size:14.5px;font-weight:600;border:0;background:none;color:var(--muted);padding:12px 14px;cursor:pointer;white-space:nowrap;border-bottom:2.5px solid transparent;margin-bottom:-1px}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.tabs button:hover{color:var(--ink)}
+button:focus-visible,[tabindex]:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* ── shared ── */
+.panel{padding-block:26px 56px}
+.hero{display:grid;gap:12px;margin-bottom:22px}
+.kicker{font-family:var(--f-mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.hero h1{font-size:clamp(27px,4.2vw,42px);letter-spacing:-.015em}
+.hero .tag{font-family:var(--f-display);font-size:clamp(17px,2.2vw,21px);font-style:italic;color:var(--muted);margin:0;max-width:30ch}
+.lede{margin:0;max-width:66ch;color:var(--muted);font-size:17px}
+.pill{font-family:var(--f-mono);font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;border-radius:999px;padding:3px 9px;border:1px solid currentColor;white-space:nowrap;display:inline-block}
+.pill.solid{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.pill.an{color:var(--flag);border-color:var(--flag)}
+.pill.cs{color:var(--muted)}
+.pill.w{color:var(--warn);border-color:var(--warn)}
+.meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.note{border-left:3px solid var(--warn);padding:2px 0 2px 12px;margin:0 0 12px}
+.note b{color:var(--warn)}
+.callout{background:var(--sunk);border:1px solid var(--rule);border-radius:12px;padding:16px 18px;display:grid;gap:8px}
+.callout.flagged{border-left:4px solid var(--flag)}
+.callout h4{font-size:17px}
+.callout p{margin:0;max-width:66ch;font-size:15px}
+.lvl{display:none}
+body[data-depth="p"] .lvl-p,body[data-depth="d"] .lvl-d,body[data-depth="e"] .lvl-e{display:block}
+.gene{font-family:var(--f-mono);font-size:.9em}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--muted);align-items:center}
+.legend i{display:inline-flex;align-items:center;gap:6px}
+
+/* ── graph tab ── */
+.bench{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:900px){.bench{grid-template-columns:minmax(0,1fr)}}
+.map{background:var(--surface);border:1px solid var(--rule);border-radius:14px;padding:12px;min-width:0;box-shadow:var(--shadow)}
+.crumbs{display:flex;flex-wrap:wrap;gap:2px;align-items:center;font-size:13px;min-height:28px}
+.crumb{font:inherit;background:none;border:0;color:var(--muted);cursor:pointer;padding:4px 6px;border-radius:6px}
+.crumb:hover{color:var(--ink);background:var(--sunk)}
+.crumb[aria-current="page"]{color:var(--ink);font-weight:600;cursor:default}
+.sep{color:var(--rule)}
+svg.graph{display:block;width:100%;height:auto;max-width:100%}
+.stage{transform-origin:500px 480px;animation:settle .3s ease-out}
+@keyframes settle{from{opacity:.6;transform:scale(.95)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.stage{animation:none}}
+.node{cursor:pointer}
+.node:focus{outline:none}
+.node:focus-visible .disc{stroke-width:7}
+.node:hover .disc{filter:brightness(1.05)}
+.nlbl{font-family:var(--f-body);font-size:25px;font-weight:500;fill:var(--ink)}
+.nlbl.c{font-family:var(--f-display);font-weight:600;font-size:25px}
+.ncount{font-family:var(--f-mono);font-size:20px;font-weight:500}
+.nhint{font-family:var(--f-mono);font-size:16px;fill:var(--muted)}
+.maphint{font-size:12.5px;color:var(--muted);margin:6px 4px 0}
+.detail{background:var(--surface);border:1px solid var(--rule);border-radius:14px;padding:20px;display:grid;gap:13px;min-width:0;box-shadow:var(--shadow)}
+@media (min-width:901px){.detail{position:sticky;top:calc(env(safe-area-inset-top, 0px) + 118px);max-height:calc(100vh - 140px);overflow:auto}}
+.detail h2{font-size:23px}
+.detail p{margin:0 0 10px;max-width:62ch;font-size:15.5px}
+.detail p:last-child{margin-bottom:0}
+.detail ul{margin:0 0 10px;padding-left:19px;font-size:15.5px}
+.detail li{margin-bottom:4px}
+h3.sect{font-family:var(--f-mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:500;margin-top:2px}
+.kids{display:grid;gap:6px}
+.kid{font:inherit;font-size:14.5px;text-align:left;display:flex;gap:9px;align-items:center;background:var(--sunk);border:1px solid var(--rule);border-radius:10px;padding:8px 10px;cursor:pointer;color:var(--ink)}
+.kid:hover{border-color:var(--muted)}
+.kid i{width:9px;height:9px;border-radius:50%;flex:none}
+.kid .t{flex:1;min-width:0}
+.kid .n{font-family:var(--f-mono);font-size:11.5px;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:inherit;font-size:13px;background:none;border:1px solid var(--rule);border-radius:999px;padding:4px 11px;cursor:pointer;color:var(--ink);display:inline-flex;gap:6px;align-items:center}
+.chip i{width:8px;height:8px;border-radius:50%;flex:none}
+.chip:hover{border-color:var(--muted)}
+.srcs{margin:0;padding-left:17px;font-size:13.5px}
+.srcs a{word-break:break-word}
+
+/* ── recent tab ── */
+.feed{display:grid;gap:14px}
+.month{font-family:var(--f-mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);border-top:1px solid var(--rule);padding-top:14px;margin-top:8px}
+.item{background:var(--surface);border:1px solid var(--rule);border-radius:12px;padding:18px 20px;display:grid;gap:9px;box-shadow:var(--shadow)}
+.item.big{border-left:4px solid var(--accent)}
+.item h3{font-size:20px}
+.item p{margin:0;max-width:66ch;font-size:15.5px}
+.item .when{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+.wm{font-size:15px}
+.wm b{color:var(--ink)}
+
+/* ── causes tab ── */
+.chain{display:grid;gap:0}
+.step{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 18px}
+.rail{display:grid;justify-items:center;grid-template-rows:auto 1fr}
+.dot{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-family:var(--f-mono);font-size:14px;font-weight:500;color:var(--surface);margin-top:4px}
+.line{width:2px;background:var(--rule);min-height:18px;height:100%}
+.step:last-child .line{display:none}
+.stepbody{padding-bottom:26px;display:grid;gap:10px;min-width:0}
+.stepbody h3{font-size:21px}
+.stepbody p{margin:0;max-width:66ch}
+.stepbody ul{margin:0;padding-left:19px}
+
+/* ── hypothesis tab ── */
+.disclaim{background:color-mix(in srgb, var(--flag) 10%, var(--surface));border:1px solid color-mix(in srgb, var(--flag) 45%, var(--rule));border-left:5px solid var(--flag);border-radius:12px;padding:18px 20px;display:grid;gap:9px;margin-bottom:24px}
+.disclaim h2{font-size:21px;color:var(--ink)}
+.disclaim p{margin:0;max-width:70ch;font-size:15.5px}
+.hblock{display:grid;gap:10px;padding-block:22px;border-top:1px solid var(--rule)}
+.hblock h3{font-size:22px}
+.hblock p{margin:0;max-width:66ch}
+.hblock ul{margin:0;padding-left:19px;max-width:66ch}
+.verdict{display:grid;gap:4px;background:var(--sunk);border:1px solid var(--rule);border-radius:10px;padding:13px 16px}
+.verdict .vl{font-family:var(--f-mono);font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.scoretable{width:100%;border-collapse:collapse;font-size:14.5px}
+.scoretable th,.scoretable td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+.scoretable th{font-family:var(--f-mono);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:500}
+.scroll{overflow-x:auto}
+footer{border-top:1px solid var(--rule);padding-block:24px 40px;color:var(--muted);font-size:13.5px}
+footer .inner{display:grid;gap:8px}
+footer p{margin:0;max-width:80ch}
+</style>
+
+<header class="topbar">
+  <div class="inner gut">
+    <div class="brand"><b>T1D, Layer by Layer</b><span>From “what is this?” to molecular detail · independent · reviewed 20 Nov 2026</span></div>
+    <div class="depth">
+      <span id="dlab">Reading depth</span>
+      <div class="seg" role="group" aria-labelledby="dlab">
+        <button type="button" data-d="p" aria-pressed="true">Plain</button>
+        <button type="button" data-d="d" aria-pressed="false">Deeper</button>
+        <button type="button" data-d="e" aria-pressed="false">Expert</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<nav class="tabs" aria-label="Sections">
+  <div class="inner gut" role="tablist">
+    <button type="button" role="tab" id="tab-graph" aria-controls="p-graph" aria-selected="true">T1D Knowledge Graph</button>
+    <button type="button" role="tab" id="tab-recent" aria-controls="p-recent" aria-selected="false">Recent Advancements</button>
+    <button type="button" role="tab" id="tab-causes" aria-controls="p-causes" aria-selected="false">Causes</button>
+    <button type="button" role="tab" id="tab-hypo" aria-controls="p-hypo" aria-selected="false">Our Own Hypothesis</button>
+  </div>
+</nav>
+
+<main>
+
+<!-- ══════════ GRAPH ══════════ -->
+<section class="panel gut" id="p-graph" role="tabpanel" aria-labelledby="tab-graph">
+ <div class="inner">
+  <div class="hero">
+    <div class="kicker">The map</div>
+    <h1>T1D Knowledge Graph</h1>
+    <p class="tag">From “what is this?” to molecular detail.</p>
+    <p class="lede">Start at the centre and click outward. Each circle opens a detail card, and most circles contain more circles — six levels deep in places. The reading-depth switch at the top rewrites every card in plain language, in more detail, or at full technical depth.</p>
+    <div class="legend" aria-label="How to read the circles">
+      <i><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5" fill="none" stroke="currentColor" stroke-width="3.2"/></svg>Well established</i>
+      <i><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>Good support</i>
+      <i><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="2 3"/></svg>Early or unreviewed</i>
+      <i><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="7 3"/></svg>Genuinely disputed</i>
+    </div>
+  </div>
+  <div class="bench">
+    <section class="map" aria-label="Interactive map">
+      <nav class="crumbs" id="crumbs" aria-label="Where you are"></nav>
+      <svg class="graph" id="mapsvg" viewBox="0 0 1000 1000" role="group" aria-label="Knowledge map"></svg>
+      <p class="maphint">Click the big centre circle to go back up. A circle marked <span class="mono">+3</span> holds three more inside it.</p>
+    </section>
+    <aside class="detail" id="detail" aria-live="polite"></aside>
+  </div>
+ </div>
+</section>
+
+<!-- ══════════ RECENT ══════════ -->
+<section class="panel gut" id="p-recent" role="tabpanel" aria-labelledby="tab-recent" hidden>
+ <div class="inner col">
+  <div class="hero">
+    <div class="kicker">What changed lately</div>
+    <h1>Recent Advancements</h1>
+    <p class="lede">Dated entries, newest first, each with what happened and why it matters. Where a result has been reported as a cure, the entry says what the evidence does and does not show.</p>
+  </div>
+
+  <div class="feed">
+
+   <div class="month">November 2026</div>
+
+   <article class="item big">
+     <div class="meta"><span class="pill cs">Consensus</span><span class="pill" style="color:var(--c-cure)">Good support</span></div>
+     <div class="when">2 November 2026 · Vertex Pharmaceuticals</div>
+     <h3>Vertex shifts its lead to the universal-donor cell therapy</h3>
+     <p class="lvl lvl-p">Vertex had a lab-grown islet treatment close to seeking approval. It has now said it will concentrate on a newer version instead, which can be given to far more people. The practical effect is that the first approved cell therapy is likely to arrive later than expected, but to suit more patients when it does.</p>
+     <p class="lvl lvl-d">In its third-quarter report, Vertex described zimislecel as intended for people with blood types A or A/B only, made no mention of the global regulatory submission it had previously promised for 2026, and stated that it "has decided to focus on accelerating the development of VX-017". VX-017 is the universal-donor version: it is enrolling and dosing a Phase 1/2 trial, holds FDA Fast Track designation, and is expected to enter pivotal development in 2027.</p>
+     <p class="lvl lvl-e">Zimislecel (VX-880) is an allogeneic stem-cell-derived, fully differentiated islet therapy delivered by hepatic portal vein infusion with chronic immunosuppression; the public efficacy dataset remains the 12-patient Phase 1/2 cohort (10/12 insulin-independent, zero severe hypoglycaemic events). The blood-group restriction to A and A/B reflects the parental line's ABO antigen expression. VX-017 is the blood-group-O line, raising the addressable severe-hypoglycaemia population from roughly 60,000 to roughly 120,000. Dosing paused in late 2025 for an internal manufacturing analysis and resumed by Q1 2026; the analysis findings have not been disclosed. Treat any previously published 2026 filing date as superseded.</p>
+     <p class="wm lvl lvl-d"><b>Why it matters:</b> the near-term favourite in the cure race has slipped, and the programme most likely to reach market first has changed.</p>
+     <p class="wm lvl lvl-e"><b>Why it matters:</b> re-dates the whole #2 pathway and removes the assumption that an approved stem-cell islet product arrives in 2027.</p>
+     <h3 class="sect">Sources</h3>
+     <ul class="srcs"><li><a href="https://news.vrtx.com/news-releases/news-release-details/vertex-reports-third-quarter-2026-financial-results" target="_blank" rel="noopener">Vertex Q3 2026 results</a></li></ul>
+   </article>
+
+   <article class="item">
+     <div class="meta"><span class="pill cs">Consensus</span><span class="pill" style="color:var(--c-cure)">Early</span></div>
+     <div class="when">5 November 2026 · Sana Biotechnology</div>
+     <h3>Gene-edited islets still working at 14 months with no anti-rejection drugs</h3>
+     <p class="lvl lvl-p">One man received donor islet cells that had been gene-edited to hide from the immune system, injected into his forearm muscle. More than a year later the cells are alive and making insulin, and he has taken no anti-rejection drugs at all. This is one person, and the dose was small, so it is a proof of principle rather than a treatment.</p>
+     <p class="lvl lvl-d">Sana reported that at 14 months the transplanted hypoimmune-modified islets continue to secrete insulin without immunosuppression. Fasting and meal-stimulated C-peptide at month 14 were comparable to the first six months, and PET-MRI scans at week 12 and week 52 showed the cells still present at the forearm site. No safety problems were reported. The results were presented at EASD 2026 and published as a letter in the New England Journal of Medicine. The scalable stem-cell version, SC451, has still not filed its application to begin trials.</p>
+     <p class="lvl lvl-e">UP421 is an allogeneic primary islet product engineered with Sana's hypoimmune platform (B2M and CIITA knockout plus CD47 overexpression, via CRISPR-Cas12b), transplanted intramuscularly in a single long-standing T1D recipient in an investigator-sponsored study at Uppsala. Month-14 fasting and MMTT-stimulated C-peptide were comparable to months 0–6; serial PET-MRI at weeks 12 and 52 localised graft persistence; no immunosuppression throughout. SC451 (iPSC-derived, same HIP edits) IND remains unfiled, guided "as early as 2026" with clinical start "later this year" and data in 2027. Cash and marketable securities were $121.7M at 30 September 2026, funding operations into mid-2027 — financing risk is material to the timeline. Graft dose was low and n=1; durability beyond 14 months and performance at therapeutic dose are both untested.</p>
+     <p class="wm lvl lvl-d"><b>Why it matters:</b> the central promise of the top-ranked approach — working cells without immunosuppression — now has human evidence lasting over a year.</p>
+     <p class="wm lvl lvl-e"><b>Why it matters:</b> sustains the #1 ranking on ceiling, while the unfiled SC451 IND and the mid-2027 runway keep execution risk high.</p>
+     <h3 class="sect">Sources</h3>
+     <ul class="srcs"><li><a href="https://www.biospace.com/press-releases/sana-biotechnology-reports-third-quarter-2026-financial-results-and-business-updates" target="_blank" rel="noopener">Sana Q3 2026 results</a></li><li><a href="https://www.fiercebiotech.com/biotech/sana-sees-14-month-insulin-production-transplanted-islet-therapy-single-type-1-diabetes" target="_blank" rel="noopener">Fierce Biotech report</a></li></ul>
+   </article>
+
+   <div class="month">Earlier in 2026</div>
+
+   <article class="item big">
+     <div class="meta"><span class="pill cs">Consensus</span><span class="pill" style="color:var(--c-imm)">Good support</span><span class="pill w">Corrects a headline</span></div>
+     <div class="when">Published March 2026 · Lancet Diabetes &amp; Endocrinology · Shanghai</div>
+     <h3>China's stem-cell islets: the full paper shows the immune attack returns</h3>
+     <p class="lvl lvl-p">Chinese teams have been widely reported as curing type 1 diabetes with cells grown from a patient's own body. The full publication shows something important the headlines missed: every patient needed anti-rejection drugs, and when one patient's drugs were not strong enough, the new cells were destroyed by the same immune attack that caused her diabetes. Her first transplant failed completely.</p>
+     <p class="lvl lvl-d">Three people with T1D and no remaining beta-cell function received E-islets, some grown from their own cells and some from donors. All received tacrolimus and mycophenolate. In the patient given her own cells, metabolic improvement happened only under strong immunosuppression, and incomplete immunosuppression led to graft failure from recurrent autoimmunity: her first graft was lost, and a second improved her control until it too was lost after she stopped taking the drugs as prescribed. A 45-year-old man with a fully mismatched donor graft became insulin-independent by week 36, and a 15-year-old girl — the first child treated this way — reached normal C-peptide with much lower insulin use.</p>
+     <p class="lvl lvl-e">Yin and Cheng (Shanghai Changzheng Hospital / CAS CEMCS) report autologous and allogeneic endoderm-stem-cell-derived islets (E-islets) in three C-peptide-negative T1D recipients. E-islets derive from an endodermal intermediate rather than a fully pluripotent state, cutting differentiation from ~40 to ~14 days and reducing teratoma risk since endoderm stem cells do not proliferate in vivo. All recipients received tacrolimus plus mycophenolate mofetil with anti-inflammatory cover. Key finding: in the autologous recipient, incomplete immunosuppression produced graft loss attributed to recurrent autoimmunity — direct human evidence that autologous SC-islets remain targets of the original autoimmune response, since they carry the same HLA and the same antigens. Allogeneic grafts under full-dose immunosuppression achieved durable control, insulin independence in one, improved TIR and reduced HbA1c. The allogeneic product E-islet 01 holds IND clearance in China (April 2025) and the US (January 2026). Separately, the Peking University CiPSC-islet recipient also received basiliximab, etanercept, tacrolimus and mycophenolate.</p>
+     <p class="wm lvl lvl-d"><b>Why it matters:</b> it closes the biggest open question in this project. Using a patient's own cells does not escape autoimmunity, so cell replacement alone cannot be a cure.</p>
+     <p class="wm lvl lvl-e"><b>Why it matters:</b> retires the autologous-evasion hypothesis on human evidence and raises the necessity — not merely the desirability — of hypoimmune engineering or durable tolerance.</p>
+     <h3 class="sect">Sources</h3>
+     <ul class="srcs">
+       <li><a href="https://www.thelancet.com/journals/landia/article/PIIS2213-8587(25)00423-1/fulltext" target="_blank" rel="noopener">Lancet Diabetes &amp; Endocrinology: the three recipients</a></li>
+       <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC13394088/" target="_blank" rel="noopener">Review summarising the regimens and outcomes</a></li>
+       <li><a href="https://english.cas.cn/newsroom/cas-in-media/202603/t20260318_1152861.shtml" target="_blank" rel="noopener">Chinese Academy of Sciences announcement</a></li>
+     </ul>
+   </article>
+
+   <article class="item">
+     <div class="meta"><span class="pill cs">Consensus</span><span class="pill" style="color:var(--c-mito)">Overturns an idea</span></div>
+     <div class="when">2026 · nPOD-linked study</div>
+     <h3>The oxygen stress inside beta cells turns out to be protective</h3>
+     <p class="lvl lvl-p">Reactive oxygen inside the cell's power units was thought to be part of the damage in type 1 diabetes. New work in human tissue suggests the opposite: this response helps beta cells defend themselves, and in people with the disease it is weakened. So the problem may be a missing defence rather than too much damage.</p>
+     <p class="lvl lvl-d">Interferon-induced mitochondrial reactive oxygen species (ROS) in healthy human beta cells are required for the normal acute antiviral response. The signature of ROS-producing cells is enriched in donors without diabetes and in autoantibody-positive donors, and is diminished in the beta cells that remain in T1D donors. This inverts the proposed damage loop in which excess mitochondrial ROS drove interferon signalling.</p>
+     <p class="lvl lvl-e">"A mitochondrial ROS-dependent antiviral response promotes β cell resilience and is diminished in donors with type 1 diabetes" (2026). mtROS downstream of IFN-α is necessary for beta-cell antiviral competence; the ROS-high transcriptional signature is enriched in ND and AAb+ donors and depleted in residual T1D beta cells. Combined with the 2021 finding that mt-dsRNA accumulation in human beta cells is proliferation-dependent and that forced accumulation via PNPT1/SUV3 knockdown produced no IFN response, this is the second independent line against a mitochondrial-dsRNA-driven interferon loop. Loss of a protective adaptive response, rather than generation of an interferon trigger, becomes the better-supported reading.</p>
+     <p class="wm lvl lvl-d"><b>Why it matters:</b> it contradicts the mechanism this project had been pursuing. The Our Own Hypothesis tab records how the idea was dropped.</p>
+     <p class="wm lvl lvl-e"><b>Why it matters:</b> falsifies Thread A as formulated and reframes the mitochondrial question from excess ROS to failed resilience.</p>
+   </article>
+
+   <article class="item">
+     <div class="meta"><span class="pill cs">Consensus</span><span class="pill" style="color:var(--c-beta)">Good support</span></div>
+     <div class="when">bioRxiv, July 2026</div>
+     <h3>Islets are already failing in islets the immune system has not reached</h3>
+     <p class="lvl lvl-p">Looking at donated pancreases, the machinery that beta cells use to make energy and handle proteins is already impaired in islets that no immune cells have entered — including in people who have the warning antibodies but not yet the disease. Something is weakening these cells before the attack arrives.</p>
+     <p class="lvl lvl-d">Mitochondrial and protein-homeostasis gene programmes are impaired in islets from autoantibody-positive and T1D donors, and the impairment is present in non-infiltrated islets. This reinforces the central reframe of this project: beta-cell dysfunction is not simply a consequence of local immune invasion.</p>
+     <p class="lvl lvl-e">"Mitochondrial and protein homeostasis pathways are transcriptionally impaired in islets during type 1 diabetes pathogenesis" (bioRxiv, July 2026). Bioenergetic, mitochondrial and proteostatic signatures are reduced in AAb+ and T1D donor islets, with the effect detectable in insulitis-negative islets, consistent with a systemic rather than locally infiltrative initiating signal. Preprint, not yet peer-reviewed.</p>
+     <p class="wm lvl lvl-d"><b>Why it matters:</b> independent support for the idea that beta-cell failure starts before the immune attack.</p>
+     <p class="wm lvl lvl-e"><b>Why it matters:</b> replicates the nPOD reframe in an orthogonal transcriptomic dataset.</p>
+   </article>
+
+   <article class="item">
+     <div class="meta"><span class="pill cs">Consensus</span><span class="pill" style="color:var(--c-cure)">Early</span></div>
+     <div class="when">Reported April 2026 (procedure May 2025) · Stanford</div>
+     <h3>A transplant that tries to teach the immune system to accept the cells</h3>
+     <p class="lvl lvl-p">Rather than editing the cells to hide, this approach tries to persuade the immune system to accept them: donor islets, followed the next day by donor bone marrow. One patient's time in the healthy blood-sugar range went from under 40% to nearly 100%. Because he had already had a kidney transplant, this case could not show whether anti-rejection drugs can be avoided.</p>
+     <p class="lvl lvl-d">Stanford's SPIRIT programme performed the first allogeneic islet transplant with tolerance induction: deceased-donor islets infused into the liver, followed by donor bone marrow to establish mixed chimerism, the state in which donor and recipient immune systems coexist. C-peptide rose, confirming engraftment and insulin production, and time in range improved from under 40% to close to 100%. The patient's existing kidney transplant meant the effect on immunosuppression could not be assessed; the team plans to test that in later patients.</p>
+     <p class="lvl lvl-e">Investigator-initiated protocol (Stanford Pancreatic Islet Replacement and Immune Tolerance, with UCSF islet isolation). Intraportal cadaveric islet infusion followed at day 1 by donor bone marrow infusion to induce mixed haematopoietic chimerism — a tolerance strategy distinct from both chronic immunosuppression and hypoimmune editing. Detectable C-peptide and TIR &lt;40% → ~100%; four-day admission; no follow-up duration reported. Prior renal allograft confounds any assessment of immunosuppression withdrawal, which is the endpoint that matters for this approach class.</p>
+     <p class="wm lvl lvl-d"><b>Why it matters:</b> a third route to the immune problem, alongside gene editing and gentler drugs.</p>
+     <p class="wm lvl lvl-e"><b>Why it matters:</b> if chimerism-based tolerance holds without a prior allograft, it competes directly with hypoimmune editing and needs no edited line.</p>
+     <h3 class="sect">Sources</h3>
+     <ul class="srcs"><li><a href="https://stanfordhealthcare.org/stanford-health-care-now/2026/first-of-its-kind-allogeneic-islet-cell-transplant.html" target="_blank" rel="noopener">Stanford Health Care</a></li></ul>
+   </article>
+
+   <article class="item">
+     <div class="meta"><span class="pill cs">Consensus</span><span class="pill" style="color:var(--c-cure)">Early</span></div>
+     <div class="when">2026 · preclinical, non-human primates</div>
+     <h3>Hidden islets lasted over six months in monkeys with no drugs</h3>
+     <p class="lvl lvl-p">In monkeys, gene-edited islet cells restored normal insulin signals within a week and kept working for more than six months without any anti-rejection drugs. Animal results often fail to repeat in people, but this is the kind of durability the human work needs to match.</p>
+     <p class="lvl lvl-d">Islets edited to remove HLA class I and II presentation and to overexpress CD47 normalised C-peptide within a week in cynomolgus monkeys and remained stable for over six months without immunosuppression. Reviewers caution that off-target editing effects are not fully characterised, and that reduced immune surveillance could raise cancer risk over time.</p>
+     <p class="lvl lvl-e">B2M/CIITA knockout with CD47 overexpression in NHP islet grafts: C-peptide normalisation within one week, stability beyond six months, no immunosuppression. Related engineering strategies add PD-L1, HLA-G or PD-L2, or local tolerogenic cytokines (IL-10, TGF-β, IL-2 N88D) to recruit Tregs, with graft survival to roughly eight weeks in NOD mice. Open issues: incomplete off-target characterisation, oncogenic risk from diminished immune surveillance, and the NK-cell killing that follows HLA class I knockout unless CD47 or an equivalent "don't eat me" signal is supplied.</p>
+     <h3 class="sect">Sources</h3>
+     <ul class="srcs"><li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC13394088/" target="_blank" rel="noopener">Review: differentiation, translation and immune protection</a></li></ul>
+   </article>
+
+   <article class="item">
+     <div class="meta"><span class="pill cs">Consensus</span><span class="pill" style="color:var(--c-cure)">Good support</span></div>
+     <div class="when">August 2026 · Diabetes Care · BANDIT trial</div>
+     <h3>A pill that protects beta cells — but only while it is taken</h3>
+     <p class="lvl lvl-p">Baricitinib, a tablet already used for arthritis, protects insulin-producing cells in people recently diagnosed. Two years in, the benefit faded once people stopped taking it, especially in children. It holds the disease back rather than switching it off.</p>
+     <p class="lvl lvl-d">In the 96-week follow-up of BANDIT, C-peptide preservation waned after treatment stopped, with a clearer loss in children than in adults. Lilly began Phase 3 trials (BARICADE) in 2026. Baricitinib blocks JAK1/2, the signalling step immediately downstream of the interferon receptor, so the result is informative about mechanism as well as treatment.</p>
+     <p class="lvl lvl-e">BANDIT 96-week data (Diabetes Care, August 2026): on-drug C-peptide preservation is not durable off-drug; paediatric participants regressed more than adults. Mechanistically this is evidence that IFN/JAK blockade suppresses without resetting — the driver persists after the pathway is unblocked, which is what a self-sustaining upstream process predicts. Genetic support for the target comes from protective partial loss-of-function TYK2 variants. Phase 3 BARICADE launched 2026.</p>
+     <p class="wm lvl lvl-d"><b>Why it matters:</b> this is the strongest practical clue that whatever drives the disease keeps running underneath.</p>
+     <p class="wm lvl lvl-e"><b>Why it matters:</b> supports a persistent upstream driver and argues for combination rather than monotherapy.</p>
+   </article>
+
+   <article class="item">
+     <div class="meta"><span class="pill cs">Consensus</span><span class="pill" style="color:var(--c-cure)">Early</span></div>
+     <div class="when">September–October 2026</div>
+     <h3>Gentler anti-rejection drugs look better for islets than the standard ones</h3>
+     <p class="lvl lvl-p">The usual anti-rejection drug, tacrolimus, may itself harm insulin-producing cells. When it was replaced with a more targeted antibody, all twelve patients in a pilot came off insulin, and the cells settled in better than in past patients. It is a small, uncontrolled study, and patients still take drugs daily.</p>
+     <p class="lvl lvl-d">In the UChicago pilot of tegoprubart, an anti-CD40L antibody used in place of calcineurin inhibitors alongside donor islets, 12 of 12 recipients became insulin-independent, with median follow-up of 8 months and a maximum of 22, and engraftment higher than historical tacrolimus comparators. That gap suggests tacrolimus toxicity to beta cells has been a hidden cause of graft failure. Eledon filed a registrational islet application in September 2026.</p>
+     <p class="lvl lvl-e">Tegoprubart (anti-CD40L) in a CNI-free regimen with cadaveric islets: 12/12 insulin independence, median 8 months, max 22; graft function standardised to islet equivalents infused 3–5× historical tacrolimus-based controls. The comparison is against historical rather than randomised controls, and the pilot is uncontrolled. Interpreted as evidence that CNI beta-cell toxicity contributes materially to the 50–70% long-term loss of islet graft function. Registrational IND filed September 2026. Supply remains cadaveric, and chronic immunosuppression remains.</p>
+     <h3 class="sect">Sources</h3>
+     <ul class="srcs"><li><a href="https://cckb.closeconcerns.com/r/ed822446" target="_blank" rel="noopener">Close Concerns cures and prevention landscape</a></li></ul>
+   </article>
+
+   <article class="item">
+     <div class="meta"><span class="pill cs">Consensus</span><span class="pill" style="color:var(--c-cure)">Early</span></div>
+     <div class="when">Through 2026</div>
+     <h3>Other programmes worth watching</h3>
+     <ul class="lvl lvl-p">
+       <li><b>Teaching tolerance:</b> nanoparticles carrying islet antigen, designed to retrain the immune system rather than suppress it. Safety data in 32 people; results on whether it works are due in 2026–27.</li>
+       <li><b>A gentler immune reset:</b> a humanised version of an existing antibody treatment preserved insulin production in all four patients in a first trial.</li>
+       <li><b>Protecting the cells directly:</b> a drug approach that restores calcium handling delayed diabetes in animals.</li>
+       <li><b>A virus vaccine:</b> safe so far, with no sign of triggering autoimmunity, but there is still no evidence it prevents diabetes.</li>
+     </ul>
+     <ul class="lvl lvl-d">
+       <li><b>COUR CNP-103</b> — antigen-specific tolerance nanoparticles; 32-patient safety set, efficacy expected late 2026 or 2027.</li>
+       <li><b>SAB-142</b> — humanised anti-thymocyte globulin; Phase 1 (n=4) preserved C-peptide in all four, aiming to avoid the serum sickness of animal-derived ATG.</li>
+       <li><b>SERCA activation</b> — restoring ER calcium handling delayed T1D in animal models; a beta-cell-protective route that does not target the immune system.</li>
+       <li><b>WAVE-T1D</b> — sequential low-dose ATG followed by adalimumab or verapamil, designed around the finding that single agents fade; completion around 2030.</li>
+       <li><b>PRV-101</b> — coxsackievirus B vaccine, now back with Vactech; durable neutralising antibodies, no autoantibody induction, no efficacy data for preventing T1D.</li>
+     </ul>
+     <ul class="lvl lvl-e">
+       <li><b>COUR CNP-103</b> — tolerogenic nanoparticle delivering islet antigen; n=32 safety, efficacy readout late 2026/2027. Targets the Treg/IL-2 axis implicated by PTPN22 risk variants.</li>
+       <li><b>SAB-142</b> — human-derived polyclonal ATG from transchromosomic bovine platform; Phase 1 n=4, C-peptide preserved in all, serum-sickness avoidance is the design goal (CRC 2026).</li>
+       <li><b>SERCA2 activation</b> — Evans-Molina; restores ER Ca²⁺, delays disease in animal models. Mechanistically upstream of UPR-driven neoantigen generation (HIPs, DRiPs).</li>
+       <li><b>WAVE-T1D</b> — sequential low-dose ATG → adalimumab or verapamil; completion ~2030. Explicitly motivated by BANDIT-style waning.</li>
+       <li><b>PRV-101</b> — multivalent CVB1–5 vaccine; 2-year follow-up shows durable neutralising titres, no autoantibody induction, Tfh-skewed response without cytotoxic CD8 activation. Next step Phase 1b in young children. Zero T1D efficacy data; value is contingent on resolving enterovirus causation.</li>
+     </ul>
+   </article>
+
+  </div>
+ </div>
+</section>
+
+<!-- ══════════ CAUSES ══════════ -->
+<section class="panel gut" id="p-causes" role="tabpanel" aria-labelledby="tab-causes" hidden>
+ <div class="inner col">
+  <div class="hero">
+    <div class="kicker">How the disease starts</div>
+    <h1>Causes</h1>
+    <p class="lede">Type 1 diabetes is not caused by sugar, weight or anything a patient or parent did. It develops in stages, and the order of those stages has recently been revised. This page follows the chain from inherited risk to the loss of insulin.</p>
+  </div>
+
+  <div class="callout" style="margin-bottom:26px">
+    <h4>The short version</h4>
+    <p class="lvl lvl-p">Some people inherit an immune system that struggles to tell insulin-producing cells apart from invaders. Something in the environment appears to tip the balance. The cells then become stressed, start to look abnormal to the immune system, and are attacked and destroyed. Recent evidence suggests the stress begins earlier than previously thought — before the attack, not because of it.</p>
+    <p class="lvl lvl-d">Inherited HLA variants and a set of interferon-pathway genes set the threshold. An environmental trigger, most plausibly a persistent enterovirus infection, raises interferon signalling. Beta cells respond by displaying far more surface antigen and by generating stress-modified proteins the immune system has never tolerated. T cells then destroy them. The 2025 reframe is that measurable beta-cell dysfunction is present in islets that no immune cells have entered, so the attack amplifies a process that has already begun.</p>
+    <p class="lvl lvl-e">Risk architecture: HLA class II DR3-DQ2/DR4-DQ8 contributes roughly half of heritability, with non-HLA signal concentrated in RNA-sensing and interferon response (IFIH1, TYK2), thymic insulin expression (INS VNTR) and lymphocyte signalling thresholds (PTPN22). Candidate trigger: persistent CVB infection sustained by 5′-terminally-deleted genomes providing chronic dsRNA for MDA5. Beta-cell response: type I IFN-driven HLA class I hyperexpression, ER stress via SERCA2 loss, and generation of hybrid insulin peptides and DRiPs as neoepitopes. Effector phase: preproinsulin-reactive CD8 T cells against hyperexpressed HLA-I. Reframe: Huber et al., Cell Reports 2025 — live pancreas slices, ND n=14 / AAb+ n=11 / T1D &lt;4yr n=9 — show equally impaired glucose responses in infiltrated and non-infiltrated islets, with reduced GSIS-pathway transcripts and proteins including SDHC, present already in multi-autoantibody-positive donors, implicating systemic inflammation rather than local infiltration as the initiating signal.</p>
+  </div>
+
+  <div class="chain" id="chain"></div>
+
+  <div class="callout" style="margin-top:14px">
+    <h4>What is still genuinely unknown</h4>
+    <ul class="lvl lvl-p">
+      <li>Whether viruses actually cause the disease, or just happen to be present.</li>
+      <li>Why the power units inside insulin-producing cells are lost.</li>
+      <li>Why some insulin-producing cells survive for decades while their neighbours die.</li>
+      <li>What exactly the first event is.</li>
+    </ul>
+    <ul class="lvl lvl-d">
+      <li>Enterovirus causation versus correlation: no intervention trial has yet shown that preventing infection prevents diabetes.</li>
+      <li>The cause of mitochondrial depletion in beta cells, with several partly supported and mutually inconsistent models.</li>
+      <li>The basis of beta-cell heterogeneity: why residual insulin-positive cells persist for decades.</li>
+      <li>The identity and timing of the initiating event, and whether it is the same in every patient.</li>
+    </ul>
+    <ul class="lvl lvl-e">
+      <li>CVB causality: Koch-style criteria unmet; TEDDY shows prolonged enterovirus-B shedding preceding seroconversion, nPOD shows VP1 and viral RNA in islets, but no prophylactic intervention data exist. PRV-101 Phase 1b in children is the first realistic test and is roughly a decade from an efficacy answer.</li>
+      <li>Mitochondrial depletion: cytokine action at a distance, direct viral interference with mitophagy and dynamics, epigenetic suppression of the biogenesis programme (PGC-1α axis), and interferon-mediated routes remain in competition. The mitochondrial-dsRNA bridge now has two independent lines of evidence against it.</li>
+      <li>Heterogeneity: whether persistent insulin-positive cells are dedifferentiated, immune-privileged, or a distinct subpopulation; relevant to whether endogenous regeneration is a viable endpoint.</li>
+      <li>Whether T1D is one disease. Endotype work suggests at least two (age-at-onset-linked differences in insulitis profile and C-peptide trajectory), which would imply different first events and different optimal interventions.</li>
+    </ul>
+  </div>
+ </div>
+</section>
+
+<!-- ══════════ HYPOTHESIS ══════════ -->
+<section class="panel gut" id="p-hypo" role="tabpanel" aria-labelledby="tab-hypo" hidden>
+ <div class="inner col">
+  <div class="hero">
+    <div class="kicker">Our analysis, not settled science</div>
+    <h1>Our Own Hypothesis</h1>
+    <p class="lede">This page is the project's own reasoning: how we read the evidence, what we ranked and why, and what we got wrong. Everything here is argument rather than established fact, and it is kept separate from the other tabs for that reason.</p>
+  </div>
+
+  <div class="disclaim">
+    <h2>Please read this first</h2>
+    <p><b>This page is not medical advice and not a scientific consensus.</b> It is an independent reading of published evidence by people who are not clinicians and not diabetes researchers. It has not been peer reviewed. It may be wrong, and parts of it have already been shown to be wrong.</p>
+    <p>Nothing here should be used to make a decision about treatment, to start or stop any medication, to judge a clinical trial, or in place of advice from a doctor or diabetes team. If you have type 1 diabetes or care for someone who does, discuss anything you read here with your clinician before acting on it.</p>
+    <p>The other tabs stay close to what published studies report. This tab deliberately goes further, because speculation is useful when it is labelled. We have kept the record of a hypothesis we pursued and then abandoned, since an idea that fails is part of an honest account.</p>
+  </div>
+
+  <div class="hblock" style="border-top:0;padding-top:0">
+    <div class="meta"><span class="pill an">Our analysis</span></div>
+    <h3>1. The working model</h3>
+    <p class="lvl lvl-p">We think type 1 diabetes is better understood as two problems than one. Insulin-producing cells are being weakened by something that reaches them through the body, and separately the immune system destroys them. Most treatments solve one of these well and the other hardly at all. That is why we doubt any single therapy will be a cure.</p>
+    <p class="lvl lvl-d">Our reading is that beta-cell dysfunction is an early, partly independent process rather than a downstream consequence of insulitis, and that the autoimmune attack is an amplifier of damage that has already started. Two separate problems follow: replacing lost cells, and stopping whatever weakens and destroys them. We score every therapy against both, and no current approach scores well on both.</p>
+    <p class="lvl lvl-e">Model: a systemic inflammatory or interferon-weighted signal produces measurable beta-cell functional decline in insulitis-negative islets, concurrent with impaired mitochondrial and proteostatic programmes, in AAb+ donors before clinical onset. Antigen display rises (HLA-I hyperexpression, neoepitope generation), recruiting and licensing effector CD8 responses that complete destruction heterogeneously. Corollaries we hold: (i) replacement without immune modification cannot be curative, now supported by the autologous E-islet graft failure; (ii) immune modification without replacement cannot restore function in established disease; (iii) BANDIT waning indicates the driver persists through pathway blockade, so interventions that suppress rather than reset will require indefinite dosing.</p>
+  </div>
+
+  <div class="hblock">
+    <div class="meta"><span class="pill an">Our analysis</span><span class="pill cs">Partly supported</span></div>
+    <h3>2. The interferon loop as the unifying mechanism</h3>
+    <p class="lvl lvl-p">Our best candidate for the thing that keeps the disease going is a self-feeding alarm signal. A protective alarm that normally fights viruses gets stuck on. It makes the insulin-producing cells more visible to the immune system, the immune response makes the alarm louder, and the cycle sustains itself even after whatever started it has gone.</p>
+    <p class="lvl lvl-d">Type I interferon drives HLA class I hyperexpression, ER stress and neoantigen production. These recruit immune cells, which release more interferon-γ and cytokines, which stress the beta cells further. If a persistent source of double-stranded RNA keeps the sensor MDA5 active, the loop no longer needs its original trigger. Three things support this: the risk genes cluster in exactly this pathway, blocking the pathway with baricitinib helps, and the benefit disappears when the drug stops — which is what a self-sustaining loop predicts.</p>
+    <p class="lvl lvl-e">Proposed loop: dsRNA → MDA5/IFIH1 → type I IFN → IFNAR → JAK1/TYK2 → STAT1/2 → HLA-I hyperexpression + UPR + neoepitope generation → effector recruitment → IFN-γ and cytokines → further beta-cell stress. Genetic support: IFIH1 gain-of-function risk variants with protective rare LOF alleles; protective TYK2 partial LOF. Pharmacological support: JAK inhibition prevents IFN-α-induced HLA-I hyperexpression and ER stress in human islets; BANDIT shows on-drug C-peptide preservation with off-drug waning. What remains unidentified is the persistent dsRNA source. Candidates: 5′-deleted CVB genomes; ADAR1 hypofunction exposing endogenous Alu-derived duplexes (the Cell Metabolism beta-cell ADAR-KO model operates via nuclear dsRNA and remains solid); and the parked cGAS-STING route via oxidative DNA damage, where PLAGL1 work preserved beta cells in NOD mice.</p>
+    <div class="verdict"><span class="vl">Status</span><span>Our strongest remaining hypothesis. The pathway is real and druggable; the self-sustaining source is not identified.</span></div>
+  </div>
+
+  <div class="hblock">
+    <div class="meta"><span class="pill an">Our analysis</span><span class="pill w">We were wrong</span></div>
+    <h3>3. Thread A: an idea we pursued and dropped</h3>
+    <p class="lvl lvl-p">We spent considerable effort on a specific proposal: that damaged cell power units leak material that looks like a virus, which keeps the alarm switched on. It was an appealing idea because it would have joined two separate puzzles together. Evidence in human cells went against it twice, including one study suggesting the opposite of what we assumed. We have abandoned it.</p>
+    <p class="lvl lvl-d">The proposal was a closed loop: interferon raises mitochondrial reactive oxygen species, which releases mitochondrial double-stranded RNA into the cytosol, which MDA5 detects, which produces more interferon. Two independent lines now contradict it. In human beta cells, mitochondrial dsRNA accumulates only in dividing cells, and forcing it to accumulate produced no interferon response — and mature beta cells rarely divide. More damagingly, a 2026 study found that interferon-induced mitochondrial ROS is part of a protective antiviral response, and that this response is diminished rather than heightened in the beta cells remaining in people with T1D.</p>
+    <p class="lvl lvl-e">Thread A proposed IFN → mtROS → cytosolic mt-dsRNA → MDA5 → IFN, supported by the 2026 "Draw-and-Release" bioRxiv model (ADAR1 loss, editing-independent, raising mtROS with matrix retention of mt-dsRNA and cytosolic release on SOD2/protector failure; mitoTEMPO rescue in Adar1-KO mice) and by the 2018 Nature demonstration that escaped mt-dsRNA activates MDA5. We judged the 2021 negative result reconcilable, since it tested a single hit (PNPT1/SUV3 degradosome knockdown) where the model requires two (high ROS plus protector loss), and the two-hit combination is untested in human beta cells. We also confirmed the "release" precondition was plausible: beta cells constitutively express low SOD, catalase and GPX relative to other tissues and to alpha cells, and SOD2 is further downregulated under oxidative stress. The thread nevertheless fails on directionality. The 2026 nPOD-linked mtROS paper shows the ROS-high signature enriched in ND and AAb+ donors and depleted in residual T1D beta cells, making loss of a protective response the better-supported reading rather than generation of an interferon trigger.</p>
+    <div class="verdict"><span class="vl">Status</span><span>Abandoned. Recorded here because the reasoning, including the error, is part of the project.</span></div>
+  </div>
+
+  <div class="hblock">
+    <div class="meta"><span class="pill an">Our analysis</span><span class="pill cs">Untested</span></div>
+    <h3>4. What we think should be tested next</h3>
+    <p class="lvl lvl-p">Our current guess is the reverse of the last one. Perhaps insulin-producing cells are not failing because something attacks them from within, but because they lose a defence they normally rely on. The question then becomes why that defence fails, and whether it can be restored.</p>
+    <p class="lvl lvl-d">Reframe: beta cells may fail from the loss of a protective mitochondrial and antioxidant adaptive response rather than from generating an interferon trigger. This fits the finding that the protective response is diminished in surviving T1D beta cells, and it fits the independent observation that mitochondrial and protein-handling programmes are already impaired in islets the immune system has not entered. It also changes the therapeutic implication: supporting beta-cell resilience would matter more than blocking a sensor.</p>
+    <p class="lvl lvl-e">Testable reframe: the primary beta-cell defect in early T1D is failure of an IFN-coupled mtROS-dependent resilience programme, not excess mtROS or mt-dsRNA-driven innate activation. Predictions: (i) in AAb+ and early-T1D donor beta cells, the ROS-competent antiviral signature should decline before C-peptide loss and track with insulitis-negative dysfunction; (ii) restoring the programme should protect beta cells where sensor blockade only suppresses; (iii) mitochondrial and proteostatic impairment in insulitis-negative islets should colocalise with loss of this signature rather than with interferon-stimulated gene burden. Datasets: nPOD and HPAP, with live pancreas-slice functional readouts as in Huber et al. If prediction (i) fails, the systemic-signal model needs replacing rather than refining.</p>
+  </div>
+
+  <div class="hblock">
+    <div class="meta"><span class="pill an">Our analysis</span></div>
+    <h3>5. How we rank the cure candidates</h3>
+    <p class="lvl lvl-p">We score each approach on two questions: does it replace the lost cells, and does it stop them being destroyed again? Nothing currently scores well on both. The ranking below is our opinion, not a prediction of what will reach patients first.</p>
+    <p class="lvl lvl-d">Ranked on ceiling (what the approach could achieve if it works) against evidence strength (what has actually been shown in people). We re-rank when specific things happen, and we list those triggers below so the ranking can be checked rather than trusted.</p>
+    <p class="lvl lvl-e">Scoring axes: replacement adequacy, durable protection from recurrent autoimmunity and alloimmunity, scalability of supply, and burden imposed on the patient. Ranking is on ceiling × evidence, not on probability of first approval — by probability of reaching patients first, #2 leads.</p>
+    <div class="scroll">
+      <table class="scoretable">
+        <thead><tr><th>Rank</th><th>Approach</th><th>Replaces cells</th><th>Stops destruction</th><th>Our reservation</th></tr></thead>
+        <tbody>
+          <tr><td><b>#1</b></td><td>Hypoimmune edited islets</td><td>Yes</td><td>Evades attack, 14 months in one person</td><td>n=1 at low dose; unfiled stem-cell application; funded only into mid-2027</td></tr>
+          <tr><td><b>#2</b></td><td>Manufactured islets with targeted immunosuppression</td><td>Yes, at scale</td><td>Only while drugs continue</td><td>Lifelong medication; lead programme just slipped; grafts fail long-term in 50–70%</td></tr>
+          <tr><td><b>#3</b></td><td>Combination immunotherapy with beta-cell protection</td><td>No</td><td>Slows, does not reset</td><td>Helps only early disease; single agents fade after stopping</td></tr>
+          <tr><td>Watch</td><td>Tolerance induction (donor bone marrow)</td><td>Yes</td><td>Possibly, if chimerism holds</td><td>One patient, already immunosuppressed, so the key question is unanswered</td></tr>
+          <tr><td>Watch</td><td>Enterovirus vaccine</td><td>No</td><td>Prevention only, unproven</td><td>No efficacy data; depends on causation being real; roughly a decade out</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="lvl lvl-d" style="margin-top:4px"><b>What would change the ranking:</b> a full-dose hypoimmune cohort holding without immunosuppression; a Vertex filing date for the universal-donor product; tolerance induction working in a patient not already on immunosuppression; or human beta-cell evidence for or against a persistent interferon driver.</p>
+    <p class="lvl lvl-e" style="margin-top:4px"><b>Re-ranking triggers:</b> SC451 IND filing and first full-dose cohort durability; VX-017 pivotal design and submission guidance; Stanford SPIRIT in an immunosuppression-naive recipient with withdrawal attempted; identification or exclusion of a persistent dsRNA source in human beta cells; CNP-103 efficacy readout.</p>
+  </div>
+
+  <div class="hblock">
+    <div class="meta"><span class="pill an">Our analysis</span></div>
+    <h3>6. Claims we treat with caution</h3>
+    <ul class="lvl lvl-p">
+      <li><b>“Cured with their own cells.”</b> Every such patient was on anti-rejection drugs, and when one patient's drugs were reduced the new cells were destroyed.</li>
+      <li><b>Single-patient results.</b> One person doing well is a reason to run a trial, not a reason to believe a treatment works.</li>
+      <li><b>Dates promised by companies.</b> The leading programme's approval timing has already moved twice.</li>
+      <li><b>“Reversed in mice.”</b> Diabetes has been reversed in mice many times over several decades.</li>
+    </ul>
+    <ul class="lvl lvl-d">
+      <li><b>Autologous cell cures.</b> Both Chinese programmes used full immunosuppression; the autologous E-islet graft failed from recurrent autoimmunity when immunosuppression was incomplete. Prior transplant history also means several widely reported patients were already immunosuppressed for other reasons.</li>
+      <li><b>n=1 durability.</b> Low graft doses and single recipients cannot establish either efficacy or safety; they establish feasibility.</li>
+      <li><b>Corporate timelines.</b> Zimislecel's 2026 submission was promised, then unmentioned, while the programme was superseded by a different candidate.</li>
+      <li><b>NOD mouse rescue.</b> The model has a long record of interventions that do not translate.</li>
+      <li><b>Encapsulation.</b> VX-264 failed on inadequate C-peptide in March 2025; that failure should inform, not be omitted from, claims about device-protected grafts.</li>
+    </ul>
+    <ul class="lvl lvl-e">
+      <li><b>Autologous immune evasion.</b> Retired on human evidence: autologous SC-islets retain recipient HLA and target antigens, and the Lancet E-islet series documents recurrent-autoimmunity graft loss under incomplete immunosuppression. Reviewers note no tested route to preventing recurrence without immunosuppression.</li>
+      <li><b>Hypoimmune safety.</b> Off-target editing is incompletely characterised and diminished immune surveillance carries theoretical oncogenic risk; HLA-I knockout alone invites NK killing absent CD47 or equivalent.</li>
+      <li><b>Historical-control comparisons.</b> The tegoprubart engraftment advantage is against historical tacrolimus controls in an uncontrolled pilot.</li>
+      <li><b>Preprint weight.</b> Both the Draw-and-Release model and the July 2026 proteostasis paper are unreviewed; we weighted the former too heavily and corrected.</li>
+      <li><b>Endotype confounding.</b> Pooling paediatric and adult-onset cohorts may mask divergent effects, as BANDIT's age-differential waning suggests.</li>
+    </ul>
+  </div>
+
+  <div class="hblock">
+    <h3>Corrections log</h3>
+    <ul>
+      <li><b>20 Nov 2026 —</b> Thread A (mitochondrial dsRNA as the interferon bridge) abandoned after the 2026 mtROS-resilience finding. Reframed as loss of a protective response.</li>
+      <li><b>20 Nov 2026 —</b> "Autologous cells may avoid autoimmunity" removed. The full Lancet series shows recurrent-autoimmunity graft failure.</li>
+      <li><b>20 Nov 2026 —</b> Zimislecel's 2026 submission removed from the #2 pathway after Vertex refocused on VX-017.</li>
+      <li><b>14 Oct 2026 —</b> Enterovirus vaccine moved from the top three to the watch list for want of efficacy data.</li>
+    </ul>
+  </div>
+ </div>
+</section>
+
+</main>
+
+<footer class="gut">
+ <div class="inner">
+  <p><b>Not medical advice.</b> This site summarises published research for general interest. It is not written by clinicians, has not been peer reviewed, and must not be used to make decisions about diagnosis, treatment or trial participation. Speak to a doctor or diabetes team.</p>
+  <p>Evidence labels reflect sample size, replication and review status as of 20 November 2026. "Early" means a handful of patients, animal data, or an unreviewed preprint. Where a study is named, the claim is traceable to it; where no source is listed, the statement is background consensus.</p>
+  <p>Independent project, not affiliated with any company, charity or research institution named here. Research in this field moves monthly; check the review date above before relying on anything.</p>
+ </div>
+</footer>
+
+<script>
+/* ═════ data ═════ */
+const EV={strong:"Well established",moderate:"Good support",early:"Early",contested:"Disputed"};
+const CL={root:"--c-root",gen:"--c-gen",env:"--c-env",imm:"--c-imm",beta:"--c-beta",mito:"--c-mito",cure:"--c-cure"};
+
+const DATA={id:"t1d",label:"Type 1\ndiabetes",title:"Type 1 diabetes",cl:"root",ev:"moderate",
+p:`<p>Type 1 diabetes happens when the body's own immune system destroys the cells in the pancreas that make insulin. Without insulin, sugar cannot get out of the blood and into the body's cells, so blood sugar rises dangerously.</p><p>It is not caused by diet or weight, and nothing the patient or their family did brings it on. It can start at any age.</p><p>Click the circles around this one to explore what sets it off, what goes wrong inside the cells, and what might cure it.</p>`,
+d:`<p>Type 1 diabetes is an autoimmune disease in which insulin-producing beta cells in the pancreatic islets are destroyed, leaving the body unable to regulate blood glucose.</p><p>The model has changed recently. Beta-cell dysfunction is now known to be present in islets that immune cells have not entered, which means the immune attack amplifies a process that has already started rather than beginning it.</p><p>A cure therefore has to solve two problems: replacing the lost cells, and stopping whatever destroys them. Every approach in the Cure approaches cluster handles one of these well and the other only partly.</p>`,
+e:`<p>T1D is a chronic autoimmune condition characterised by selective destruction of pancreatic islet beta cells, leading to absolute insulin deficiency. Incidence is rising faster than allele frequencies can explain, implicating environmental modifiers.</p><p>Working model as of November 2026: a systemic inflammatory or interferon-weighted signal produces functional beta-cell decline in insulitis-negative islets concurrently with impaired mitochondrial and proteostatic programmes, detectable in multi-autoantibody-positive donors before clinical onset. Rising antigen display then recruits and licenses effector CD8 responses that complete heterogeneous destruction.</p><p>Therapeutic corollary: replacement without immune modification is non-curative — now evidenced by autologous stem-cell-derived graft failure from recurrent autoimmunity — while immune modification without replacement cannot restore function in established disease.</p>`,
+children:[
+
+/* GENETICS */
+{id:"gen",label:"Genetics",title:"Genetic susceptibility",cl:"gen",ev:"strong",links:["ifn","cd8"],
+p:`<p>Some people inherit a set of genes that makes this disease possible. Those genes do not cause it on their own: most people carrying the highest-risk versions never develop diabetes.</p><p>What is striking is where many of these genes act — in the system the body uses to detect viruses.</p>`,
+d:`<p>Genes set the threshold for disease rather than triggering it. HLA genes, which control how the immune system displays fragments of proteins for inspection, account for roughly half of inherited risk.</p><p>Many of the strongest non-HLA risk genes sit in the interferon and RNA-sensing pathway, which is why this project treats the interferon loop as the leading candidate mechanism.</p>`,
+e:`<p>Risk architecture: HLA class II (DR3-DQ2, DR4-DQ8) contributes approximately 50% of heritability. Non-HLA signal concentrates in innate RNA sensing and type I IFN response (IFIH1, TYK2), thymic antigen expression (INS VNTR) and lymphocyte signalling thresholds (PTPN22).</p><p>The pathway convergence is itself an argument: susceptibility loci cluster in exactly the axis that a self-sustaining interferon loop would require, and protective alleles are loss-of-function in that axis.</p>`,
+children:[
+ {id:"hla",label:"HLA class II\nDR3-DQ2 / DR4-DQ8",title:"HLA class II haplotypes",cl:"gen",ev:"strong",links:["cd8","aab"],
+  p:`<p>These genes decide which protein fragments the immune system is shown. Certain versions happen to display fragments of insulin in a way that makes the immune system treat them as foreign.</p><p>Inheriting one high-risk version from each parent carries the greatest risk.</p>`,
+  d:`<p>HLA class II molecules present peptides to CD4 T cells. The DQ8 and DQ2 variants present insulin and GAD65 peptides in ways that favour autoreactive responses, and the DR3/DR4 heterozygous genotype carries the highest risk of any combination.</p>`,
+  e:`<p>DQ8 (DQA1*03:01-DQB1*03:02) and DQ2 (DQA1*05:01-DQB1*02:01) confer highest risk, maximal in trans as the DR3/DR4 heterozygote. Mechanism operates through peptide-binding-groove chemistry altering both thymic negative selection and peripheral presentation of islet epitopes.</p>`,
+  children:[
+   {id:"hla-b923",label:"Insulin B:9-23\nin DQ8 groove",title:"Insulin B:9-23 presented in register 3",cl:"gen",ev:"strong",links:["hip"],
+    p:`<p>This is about as deep as the genetics goes. One short piece of the insulin molecule sits awkwardly in the groove of the risk gene's protein. Because the fit is poor, the immune cells that would react to it are not removed during development, and they survive into adulthood.</p>`,
+    d:`<p>The insulin B-chain peptide spanning residues 9 to 23 binds the DQ8 molecule in an unusual, low-affinity register. Weak binding during thymic development means T cells recognising this complex escape deletion, so they persist in the circulation as autoreactive cells.</p>`,
+    e:`<p>InsB:9-23 binds DQ8 preferentially in register 3, a low-affinity, unstable configuration. Insufficient complex stability during negative selection permits escape of InsB:9-23-reactive CD4 clones. Register-specific T cells are detectable in patients, and the same register governs recognition of hybrid insulin peptides, linking inherited presentation chemistry directly to stress-generated neoepitopes.</p>`},
+   {id:"hla-57",label:"DQβ57\nnon-Asp",title:"DQβ position 57",cl:"gen",ev:"strong",
+    p:`<p>A single building block at one position in the gene's protein changes the electrical charge of the pocket that holds protein fragments. That small change alters which fragments are displayed.</p>`,
+    d:`<p>Risk-associated alleles lack aspartate at position 57 of the DQ beta chain. Losing that residue changes the charge of the P9 binding pocket and favours peptides carrying acidic residues at that position, including chemically modified self-peptides.</p>`,
+    e:`<p>Absence of Asp57 removes a salt bridge with the alpha-chain Arg76, altering P9 pocket electrostatics and permitting accommodation of negatively charged P9 anchors. This biases the presented repertoire toward deamidated, citrullinated and hybrid neoepitopes, and is a structural explanation for why post-translational modification matters disproportionately in T1D.</p>`}
+  ]},
+ {id:"ifih1",label:"IFIH1\n(MDA5)",title:"IFIH1 / MDA5, the viral RNA sensor",cl:"gen",ev:"strong",links:["ifn","cvb","adar"],
+  p:`<p>This gene makes the alarm that detects viruses. Versions that make the alarm more sensitive raise the risk of diabetes, and rare versions that break it lower the risk.</p><p>That is a strong hint that a virus, or something that looks like one, is involved.</p>`,
+  d:`<p>MDA5 detects double-stranded RNA, the form of genetic material many viruses produce while replicating, and switches on type I interferon in response. Risk variants increase its activity; rare loss-of-function variants are protective.</p><p>This is the gene that connects viruses, the cell's own RNA and the interferon loop into one mechanism.</p>`,
+  e:`<p>IFIH1 encodes MDA5, a cytosolic RIG-I-like receptor recognising long dsRNA duplexes and signalling via MAVS to IRF3/7 and type I IFN. Common risk haplotypes are gain-of-function; rare LOF alleles (including A946T hypomorphs and null variants) confer protection with an odds ratio among the strongest for any non-HLA locus. Because MDA5 accepts both viral and inadequately edited endogenous duplexes, IFIH1 is the node at which enteroviral persistence and ADAR1 hypofunction converge on the same effector pathway.</p>`},
+ {id:"tyk2",label:"TYK2",title:"TYK2, the interferon-receptor kinase",cl:"gen",ev:"strong",links:["jak","bari"],
+  p:`<p>This gene passes the alarm signal onward inside the cell. People who inherit a partly weakened version are less likely to develop type 1 diabetes — which is why drugs that block this step are being tested.</p>`,
+  d:`<p>TYK2 transmits interferon signalling from the receptor into the cell. Partial loss-of-function variants protect against T1D by dampening interferon-alpha signalling inside beta cells. This genetic observation is the rationale for testing JAK and TYK2 inhibitors such as baricitinib.</p>`,
+  e:`<p>TYK2 pairs with JAK1 downstream of IFNAR1/2. The P1104A hypomorphic allele reduces type I IFN signalling and is protective for T1D and several other autoimmune conditions without the infection susceptibility of complete deficiency. This defines a validated therapeutic window: partial, chronic attenuation of the pathway is tolerable and protective in humans, which is a stronger starting point than most target rationales in this disease.</p>`},
+ {id:"ins",label:"INS VNTR",title:"INS VNTR and thymic insulin",cl:"gen",ev:"strong",links:["cd8"],
+  p:`<p>Developing immune cells are shown samples of the body's own proteins so they learn not to attack them. This gene affects how much insulin is used for that lesson. Less insulin shown means more immune cells that never learned to ignore it.</p>`,
+  d:`<p>The short class I allele of the variable repeat region upstream of the insulin gene lowers insulin expression in the thymus. Fewer insulin-reactive T cells are therefore deleted during development, and more escape into the periphery.</p>`,
+  e:`<p>The INS -23HphI / VNTR class I allele reduces thymic INS transcription, impairing AIRE-dependent central tolerance to preproinsulin and permitting peripheral escape of insulin-reactive clones. It is the second-strongest T1D locus after HLA and mechanistically explains why preproinsulin is the dominant autoantigen rather than one of several equivalent islet proteins.</p>`},
+ {id:"ptpn22",label:"PTPN22\nR620W",title:"PTPN22 R620W",cl:"gen",ev:"strong",links:["treg"],
+  p:`<p>This gene adjusts how easily immune cells are triggered. One common version makes them slightly too easy to trigger, and it raises the risk of several autoimmune diseases, not just diabetes.</p>`,
+  d:`<p>The R620W variant alters signalling thresholds in T and B cells, affecting both negative selection during development and the stability of regulatory T cells, which act as the immune system's brakes. The variant is shared across several autoimmune diseases.</p>`,
+  e:`<p>PTPN22 encodes LYP, a negative regulator of proximal TCR and BCR signalling. R620W disrupts interaction with CSK and alters signalling strength, with downstream effects on thymic selection, B-cell tolerance checkpoints and Treg stability. Pleiotropy across T1D, rheumatoid arthritis and lupus indicates a general tolerance-threshold effect rather than islet-specific pathology, and it is the genetic anchor for Treg-directed interventions.</p>`}
+]},
+
+/* ENVIRONMENT */
+{id:"env",label:"Environment",title:"Environmental triggers",cl:"env",ev:"contested",
+p:`<p>The number of people developing type 1 diabetes is rising faster than genes can explain, so something in the environment matters. Common viruses are the main suspect.</p><p>Whether those viruses actually cause the disease, or simply turn up in people who were going to develop it anyway, is still unresolved. This project treats it as an open question.</p>`,
+d:`<p>Incidence is increasing faster than allele frequencies change, which implicates environmental modifiers. Enteroviruses, particularly coxsackievirus B, are the leading candidate, with support from both tissue studies and prospective birth cohorts.</p><p>Causation remains unproven. No intervention has yet shown that preventing infection prevents diabetes, which is why the vaccine programme is on this project's watch list rather than in its top three.</p>`,
+e:`<p>Environmental contribution is inferred from rising incidence, incomplete monozygotic twin concordance and migration studies. The dominant candidate is persistent enteroviral infection; secondary candidates include early-life microbiome composition, vitamin D status and dietary antigen timing, none with consistent effect sizes.</p><p>Causality is unmet by Koch-style criteria. The decisive test is prophylactic: a CVB vaccine with a T1D incidence endpoint in genetically at-risk children, which is roughly a decade from an answer.</p>`,
+children:[
+ {id:"cvb",label:"Coxsackie B\nenteroviruses",title:"Coxsackievirus B",cl:"env",ev:"contested",links:["ifih1","ifn","prv"],
+  p:`<p>These are common viruses that usually cause mild illness. Traces of them are found in the pancreases of people with type 1 diabetes more often than in people without it, and children who shed the virus for a long time are more likely to develop the warning signs.</p><p>That is suggestive, but it is not proof.</p>`,
+  d:`<p>Enteroviral capsid protein VP1 and viral RNA are detected in islets from T1D donors. In the TEDDY birth cohort, prolonged enterovirus-B shedding preceded the appearance of islet autoantibodies. The proposed mechanism is not acute destruction but persistent low-grade infection, which could keep interferon signalling switched on for years.</p>`,
+  e:`<p>Evidence: VP1 immunopositivity and enteroviral RNA in nPOD islets at higher frequency than controls; TEDDY showing prolonged EV-B shedding antecedent to seroconversion; CXADR expression on beta cells providing tropism. Counter-arguments: VP1 antibody specificity has been challenged, detection rates vary between laboratories, and the association does not establish direction.</p><p class="note"><b>Unresolved:</b> causation versus correlation. The distinction determines whether prevention by vaccination is achievable at all.</p>`,
+  children:[
+   {id:"cvb-persist",label:"Persistent\nlow-grade infection",title:"Persistence via 5′-deleted genomes",cl:"env",ev:"early",links:["ifn","indep"],
+    p:`<p>Some virus copies lose a piece of their genetic material. They can no longer replicate properly, but they survive quietly and keep producing the molecule that triggers the body's alarm. A slow, invisible irritation rather than an infection.</p>`,
+    d:`<p>Enteroviral genomes with deletions at the 5′ terminus replicate inefficiently but persist, continuing to generate double-stranded RNA. This offers a mechanism for a chronic interferon signal without cell lysis, which would fit the observation that beta cells are dysfunctional in islets containing no immune infiltrate.</p>`,
+    e:`<p>5′-terminally deleted (5′TD) CVB genomes arise during persistence, lose efficient positive-strand synthesis and accumulate as stable replicative intermediates, providing a continuous dsRNA source for MDA5 without cytolysis. This is the most mechanistically satisfying candidate for the persistent ligand the interferon loop requires, and is directly testable in nPOD tissue by strand-specific detection. It remains early: 5′TD forms are documented in cardiac persistence, with limited islet data.</p>`},
+   {id:"cvb-car",label:"CAR receptor\non beta cells",title:"CXADR expression on beta cells",cl:"env",ev:"moderate",
+    p:`<p>For a virus to infect a cell it needs a way in. Insulin-producing cells carry the exact door this family of viruses uses, which explains why they are vulnerable.</p>`,
+    d:`<p>The coxsackie-adenovirus receptor is expressed on human beta cells, with notable localisation at insulin secretory granules. This provides a route of entry and helps explain selective beta-cell tropism within the islet.</p>`,
+    e:`<p>CXADR localises to beta-cell secretory granule membranes, with expression reportedly modulated by glucose, suggesting activity-dependent susceptibility. Granule-associated localisation offers a mechanism by which insulin secretory activity itself could influence infection risk, coupling functional demand to viral entry.</p>`}
+  ]},
+ {id:"micro",label:"Gut\nmicrobiome",title:"Early-life microbiome",cl:"env",ev:"contested",
+  p:`<p>The mix of bacteria in a baby's gut differs slightly between children who go on to develop the warning signs and those who do not. The differences are small and have not been consistent between studies, so this is treated here as something that may nudge risk rather than cause disease.</p>`,
+  d:`<p>TEDDY found modest differences in microbiome composition and diversity preceding islet autoimmunity, but effect sizes are small and findings inconsistent across cohorts. This project treats the microbiome as a modifier rather than a driver.</p>`,
+  e:`<p>Reported associations include reduced short-chain-fatty-acid-producing taxa and lower diversity before seroconversion, with mechanistic proposals involving butyrate-dependent Treg induction and mucosal barrier integrity. Replication is poor across TEDDY, DIPP and BABYDIET, confounding by delivery mode, feeding and antibiotic exposure is substantial, and no intervention has altered autoimmunity incidence. Weight accordingly.</p>`}
+]},
+
+/* IMMUNE */
+{id:"imm",label:"Immune\nattack",title:"The autoimmune attack",cl:"imm",ev:"strong",links:["indep","ifn"],
+p:`<p>This is the part that is beyond dispute: immune cells kill the insulin-producing cells. It is the reason the disease cannot be fixed simply by putting new cells in.</p><p>What has changed is the view of when this starts. The attack finishes the destruction, but something has already weakened the cells first.</p>`,
+d:`<p>Cytotoxic T cells destroy beta cells, and this is the final common pathway of the disease. The 2025 reframe moves the attack from first cause to amplifier: it completes damage to cells that are already stressed and already displaying more antigen than normal.</p><p>This cluster is also what defeats cell-replacement cures. New cells, including a patient's own, carry the same targets.</p>`,
+e:`<p>Effector phase is dominated by preproinsulin-reactive CD8 T cells recognising hyperexpressed HLA class I, with contributions from CD4 help, local cytokine production and defective regulatory constraint. Insulitis is focal, asynchronous and present in a minority of islets even near onset.</p><p>Repositioned as amplifier rather than initiator: antigen display and neoepitope generation are upstream and interferon-dependent, so the magnitude of the effector response is partly a function of beta-cell state rather than of immune activation alone.</p>`,
+children:[
+ {id:"cd8",label:"CD8 T cells +\nHLA-I hyperexpression",title:"Cytotoxic T cells and HLA class I hyperexpression",cl:"imm",ev:"strong",links:["ifn","cipsc","eislet","hipo"],
+  p:`<p>Insulin-producing cells put far more identifying markers on their surface than normal, which makes them conspicuous. Killer immune cells recognise those markers and destroy them.</p><p>This is why transplanted cells get destroyed too, even cells grown from the patient's own body — they carry the same markers.</p>`,
+  d:`<p>HLA class I hyperexpression across islets is a hallmark of T1D and is driven by interferon. It appears even in islets with no infiltrating immune cells, which is part of the evidence that interferon signalling precedes the attack. Preproinsulin-specific CD8 T cells then kill the cells displaying it.</p><p>This is the hurdle cell replacement does not clear. The Chinese autologous graft that failed from recurrent autoimmunity is the direct human demonstration.</p>`,
+  e:`<p>Islet HLA class I hyperexpression is IFN-driven, extends to insulitis-negative islets, and increases the density of presented preproinsulin epitopes available to CD8 effectors. The dominant specificities map to preproinsulin signal peptide and B-chain epitopes restricted by HLA-A*02:01 among others.</p><p>Therapeutic consequence: antigen identity and HLA expression are shared between endogenous and autologous stem-cell-derived beta cells, so autologous replacement cannot evade autoimmunity — now evidenced clinically by recurrent-autoimmunity graft loss under incomplete immunosuppression in the Lancet E-islet series. Only hypoimmune editing of presentation, durable tolerance, or sustained pharmacological suppression addresses this.</p>`},
+ {id:"aab",label:"Autoantibodies\n& staging",title:"Islet autoantibodies and disease stages",cl:"imm",ev:"strong",links:["tep"],
+  p:`<p>Years before any symptoms, markers appear in the blood showing the immune system has begun targeting the insulin-producing cells. A simple blood test can find them, which means the disease can be caught before a child becomes unwell.</p><p>This matters: there is now a treatment that can delay the disease in people found at this stage.</p>`,
+  d:`<p>Four autoantibodies are used: IAA, GADA, IA-2A and ZnT8A. Stage 1 is two or more autoantibodies with normal glucose; stage 2 adds abnormal glucose; stage 3 is clinical diagnosis. The antibodies are markers rather than the cause of damage, but they identify who may receive teplizumab and who can be monitored to avoid presenting in crisis.</p>`,
+  e:`<p>Seroconversion to multiple autoantibodies carries approximately 70–80% progression to stage 3 within 10 years, with risk stratified by number, specificity, affinity and age at seroconversion. IAA-first and GADA-first endotypes show different age distributions and progression kinetics, supporting heterogeneous pathogenesis. Staging underpins both teplizumab eligibility and the feasibility of all prevention trials, since it supplies an enrichable at-risk population.</p>`},
+ {id:"hip",label:"Neoantigens\n(HIPs, DRiPs)",title:"Stress-generated neoantigens",cl:"imm",ev:"moderate",links:["er","ifn"],
+  p:`<p>When insulin-producing cells are under strain, they make faulty and fused proteins the immune system has never been taught to tolerate. The cell effectively starts producing new targets for its own destruction.</p>`,
+  d:`<p>Stressed beta cells generate hybrid insulin peptides, in which fragments of different proteins are fused, and defective ribosomal products from faulty translation. Neither was present during immune education in the thymus, so no tolerance exists to them. This connects ER stress and interferon stress directly to the creation of new immune targets.</p>`,
+  e:`<p>HIPs form by non-templated peptide fusion, plausibly in secretory granules via transpeptidation, generating epitopes absent from the thymic repertoire; HIP-reactive CD4 T cells are detectable in patients and HIP-reactive clones are isolated from residual insulitic lesions. DRiPs arise from defective ribosomal products under translational stress and feed the class I pathway. Additional modifications include deamidation and citrullination, favoured by the DQβ57 P9 chemistry. Mechanistically this closes a loop: stress increases targets, targets increase attack, attack increases stress.</p>`},
+ {id:"treg",label:"Treg / IL-2\ndefect",title:"Regulatory T cells and the IL-2 axis",cl:"imm",ev:"moderate",links:["combo"],
+  p:`<p>The immune system has brakes: cells whose job is to stop attacks on the body itself. In type 1 diabetes those brakes work less well. Several treatments in development try to restore them rather than switch the whole immune system off.</p>`,
+  d:`<p>Reduced IL-2 signalling and less stable regulatory T cells weaken peripheral tolerance. This is the target of low-dose IL-2, Treg cell therapies and antigen-specific tolerance approaches such as CNP-103, all of which aim to restore constraint rather than impose general suppression.</p>`,
+  e:`<p>IL2RA is itself a T1D risk locus, and patient Tregs show reduced IL-2 responsiveness with impaired FOXP3 stability and conversion under inflammatory conditions. Low-dose IL-2 expands Tregs but with a narrow therapeutic window before effector expansion. Antigen-specific strategies attempt to avoid that window by restricting the response to islet antigens. The mechanistic attraction is durability: a restored regulatory compartment could in principle persist after dosing ends, which is precisely what BANDIT's waning shows pathway blockade does not achieve.</p>`},
+ {id:"insul",label:"Insulitis is\npatchy",title:"Insulitis is focal and asynchronous",cl:"imm",ev:"strong",links:["indep"],
+  p:`<p>If you look at the pancreas of someone who has just developed the disease, you do not find an organ full of immune cells. Only a minority of the insulin-producing clusters are being attacked at any time, and many that have already lost insulin have no immune cells in them at all.</p><p>That observation is what prompted the rethink.</p>`,
+  d:`<p>In nPOD donor pancreases, infiltrated islets are a minority even close to diagnosis, and insulin-deficient islets frequently contain no immune infiltrate. Insulitis is focal and asynchronous rather than diffuse, which is difficult to reconcile with a model in which local immune invasion is the sole cause of beta-cell loss.</p>`,
+  e:`<p>Insulitis in human T1D affects a low percentage of islets at any timepoint, with lobular distribution and marked inter-donor variability; the threshold definition requires ≥15 CD45+ cells in ≥3 islets precisely because the finding is sparse. Insulin-deficient islets commonly lack infiltrate. Combined with functional data showing equivalent impairment in infiltrated and non-infiltrated islets, this supports a model in which a systemic signal acts on all islets while effector destruction proceeds focally.</p>`}
+]},
+
+/* BETA CELL */
+{id:"beta",label:"Beta-cell\ndysfunction",title:"Beta-cell dysfunction",cl:"beta",ev:"moderate",links:["mito"],
+p:`<p>This is the centre of this project's thinking. The insulin-producing cells are not simply passive victims. They become stressed and start working poorly before the immune attack reaches them, and that stress is part of what makes them a target.</p>`,
+d:`<p>Beta cells lose function early and partly independently of immune infiltration. The interferon feedback loop is this project's leading candidate for the mechanism that unifies the observations, since it would explain dysfunction, increased antigen display and neoantigen generation with a single process.</p>`,
+e:`<p>Functional decline in insulitis-negative islets is accompanied by reduced glucose-stimulated insulin secretion pathway components and by impaired mitochondrial and proteostatic transcriptional programmes in autoantibody-positive donors. Candidate unifying mechanisms must account simultaneously for secretory failure, HLA-I hyperexpression, UPR activation and neoepitope generation in the absence of local infiltrate.</p>`,
+children:[
+ {id:"indep",label:"Dysfunction\nwithout insulitis",title:"Dysfunction occurs independently of insulitis",cl:"beta",ev:"moderate",links:["insul","ifn","mito"],
+  p:`<p>This is the finding that changed the picture. Using fresh slices of donated pancreas, researchers showed that insulin-producing cells respond poorly to sugar whether or not immune cells have arrived — and that this is already true in people who have the warning antibodies but not yet the disease.</p><p>Something is weakening the cells before the attack begins.</p>`,
+  d:`<p>In live human pancreas slices, glucose responses were impaired equally in infiltrated and non-infiltrated islets, and the impairment was present in multi-autoantibody-positive donors, before T-cell infiltration. Genes and proteins across the insulin secretion pathway were reduced. The authors conclude that systemic inflammation rather than local infiltration most likely initiates dysfunction.</p>`,
+  e:`<p>Huber et al., Cell Reports 2025, "Beta cell dysfunction occurs independently of insulitis in type 1 diabetes pathogenesis": live pancreas slices, ND n=14, AAb+ n=11, T1D &lt;4 years n=9. Glucose-stimulated responses impaired irrespective of infiltration status; reductions across glucose import, glycolysis and OXPHOS components including SDHC, plus depolarisation machinery; effect present in multi-AAb+ donors. Independently supported by the July 2026 bioRxiv finding of impaired mitochondrial and proteostatic programmes in insulitis-negative AAb+ and T1D islets. This is the foundational observation for the project's model and the reason the interferon axis is prioritised over purely effector-cell explanations.</p>`},
+ {id:"ifn",label:"Interferon\nfeedback loop",title:"The interferon feedback loop",cl:"beta",ev:"moderate",links:["ifih1","tyk2","bari","cd8"],
+  p:`<p>Our leading idea. The body has an alarm system for viruses. In type 1 diabetes it appears to get stuck on. The alarm makes insulin-producing cells conspicuous to the immune system; the immune response makes the alarm louder; and the cycle feeds itself even after whatever started it has gone.</p><p>The best practical clue is a tablet that blocks this alarm. It protects the cells while taken, and the benefit fades when it stops — exactly what you would expect if the underlying driver is still running.</p>`,
+  d:`<p>Type I interferon drives HLA class I hyperexpression, ER stress and neoantigen generation. These recruit immune cells, which release interferon-gamma and other cytokines, which stress beta cells further. If a persistent source of double-stranded RNA keeps MDA5 active, the loop no longer requires its original trigger.</p><p>Support: the risk genes cluster in this pathway, blocking it with baricitinib preserves C-peptide, and the 96-week BANDIT follow-up showed the benefit waning after withdrawal.</p>`,
+  e:`<p>Proposed circuit: dsRNA → MDA5 → MAVS → IRF3/7 → type I IFN → IFNAR → JAK1/TYK2 → STAT1/2 → HLA-I hyperexpression, UPR, neoepitope generation → effector recruitment → IFN-γ and IL-1β → further stress. Genetic support from IFIH1 GOF risk and LOF protection, and TYK2 P1104A protection. Pharmacological support from JAK inhibition abrogating IFN-α-induced HLA-I hyperexpression and ER stress in human islets, and from BANDIT on-drug preservation with off-drug waning.</p><p class="note"><b>The gap:</b> the persistent dsRNA source is unidentified. 5′TD enteroviral genomes and ADAR1 hypofunction remain the live candidates; the mitochondrial route has been excluded (see Our Own Hypothesis).</p>`,
+  children:[
+   {id:"adar",label:"ADAR1 &\nendogenous dsRNA",title:"ADAR1 editing of the cell's own RNA",cl:"beta",ev:"moderate",links:["ifih1"],
+    p:`<p>Our own cells make double-stranded RNA too, which could set off the virus alarm by mistake. An enzyme normally edits it so the alarm ignores it. If that editing falters, the cell's own RNA starts to look like a virus.</p>`,
+    d:`<p>ADAR1 deaminates adenosine in double-stranded RNA, including Alu repeat duplexes, marking it as self so that MDA5 does not respond. When ADAR1 function is lost or reduced, endogenous duplexes become immunostimulatory. A beta-cell-specific ADAR knockout model produces interferon-driven diabetes, acting through nuclear dsRNA.</p>`,
+    e:`<p>ADAR1 p150 edits inverted-repeat Alu duplexes, disrupting helical regularity and preventing MDA5 filament formation. Loss produces MDA5-dependent interferonopathy; Aicardi-Goutières syndrome is the human genetic proof. The Cell Metabolism beta-cell ADAR-KO model yields IFN-driven beta-cell loss via nuclear dsRNA and remains the best-supported endogenous-ligand route. The mechanistically attractive feature is self-sufficiency: an editing deficit requires no ongoing infection and would explain persistence after viral clearance. Open: whether human early-T1D beta cells show reduced ADAR1 activity or an altered editing index in situ.</p>`},
+   {id:"jak",label:"JAK–STAT\nsignalling",title:"IFNAR → JAK1/TYK2 → STAT1/2",cl:"beta",ev:"strong",links:["tyk2","bari"],
+    p:`<p>This is the wiring between the alarm and the cell's response. It matters because it is the one part of this whole picture we already have drugs for.</p>`,
+    d:`<p>The signalling path from the interferon receptor to the genes it activates. Baricitinib blocks JAK1 and JAK2 here, and selective TYK2 inhibitors act at the adjacent step. In human islets, JAK inhibition prevents interferon-alpha-induced HLA class I hyperexpression and ER stress.</p>`,
+    e:`<p>IFNAR1/2 engagement activates JAK1 and TYK2, phosphorylating STAT1 and STAT2, which with IRF9 form ISGF3 and drive ISG transcription including HLA class I components and chemokines such as CXCL10. In human islets and EndoC-βH1, JAK inhibition abrogates IFN-α-induced HLA-I hyperexpression and UPR activation. The druggability of this node, combined with the protective TYK2 hypomorph, makes it the most clinically tractable element of the loop — and BANDIT's waning shows the limitation precisely: blocking signal transduction does not remove the upstream ligand.</p>`},
+   {id:"glu",label:"Glucose–IFN\ncycle",title:"The glucose–interferon cycle",cl:"beta",ev:"early",links:["mito"],
+    p:`<p>A worrying possibility: once blood sugar starts to rise, the rise itself may add to the strain on the remaining insulin-producing cells, speeding up their decline. If true, it would be one reason early treatment matters.</p>`,
+    d:`<p>Hypothesis: rising glucose increases metabolic and oxidative demand on beta cells, which amplifies interferon signalling and further impairs function, accelerating the loop once glycaemia begins to deteriorate. Still under investigation and not established.</p>`,
+    e:`<p>Proposed positive feedback in which glucotoxic metabolic load raises ER and oxidative stress, increasing ISG expression and antigen display, thereby accelerating loss during the stage 2 to stage 3 transition. If operative, it predicts that early glycaemic normalisation is disease-modifying rather than merely symptomatic, and offers one explanation for the honeymoon phase and for the apparent benefit of intensive early control on C-peptide trajectory. Evidence is indirect; direction of causality is unestablished.</p>`}
+  ]},
+ {id:"er",label:"ER stress /\nSERCA2",title:"ER stress and SERCA2 loss",cl:"beta",ev:"moderate",links:["hip","combo"],
+  p:`<p>Insulin-producing cells are protein factories working at capacity. When the part of the cell that folds proteins is short of calcium, the production line jams, and faulty proteins accumulate — some of which become targets for the immune system.</p>`,
+  d:`<p>Loss of SERCA2, the pump that loads calcium into the endoplasmic reticulum, depletes ER calcium and triggers the unfolded protein response, which in turn contributes to neoantigen production. Activating SERCA delayed diabetes in animal models, making this a beta-cell-protective route that does not target the immune system.</p>`,
+  e:`<p>SERCA2b downregulation under inflammatory and metabolic stress depletes ER Ca²⁺, impairing chaperone function and activating PERK, ATF6 and IRE1 arms of the UPR, with downstream consequences for proinsulin processing and for generation of modified and defective products feeding antigen presentation. Pharmacological SERCA activation delays disease in animal models (Evans-Molina). Attractive as a combination partner precisely because it acts on the target cell rather than the immune compartment, and so is additive with immunotherapy rather than overlapping.</p>`},
+ {id:"sting",label:"cGAS–STING\n(parked)",title:"The cGAS–STING route",cl:"beta",ev:"early",
+  p:`<p>An alternative version of the same idea, using DNA instead of RNA. Damaged cells can release their own DNA where it does not belong, which sets off a different alarm with the same end result. Blocking it protected insulin-producing cells in mice.</p>`,
+  d:`<p>Oxidative DNA damage releases DNA into the cytosol, activating cGAS–STING and producing type I interferon. In the PLAGL1 study, blocking the pathway preserved beta cells in NOD mice. This project has parked it as a secondary route rather than dismissing it.</p>`,
+  e:`<p>Cytosolic DNA, including mitochondrial DNA escaping under oxidative stress, activates cGAS to produce cGAMP, engaging STING, TBK1 and IRF3 to induce type I IFN — a DNA-sensing route convergent on the same effector output as MDA5. PLAGL1 work showed beta-cell preservation in NOD mice on pathway blockade. Parked rather than excluded: it remains a viable self-sufficient endogenous-ligand mechanism, and since the mitochondrial dsRNA route is now excluded, mitochondrial DNA release deserves attention as the alternative mitochondrial contribution.</p>`}
+]},
+
+/* MITO */
+{id:"mito",label:"Mitochondrial\nfailure",title:"Mitochondrial failure in beta cells",cl:"mito",ev:"contested",links:["ifn","indep"],
+p:`<p>Insulin-producing cells sense sugar by burning it, so they depend heavily on their internal power units. In type 1 diabetes those units are impaired, which explains why the cells stop releasing insulin properly.</p><p>Why they fail is genuinely unresolved, and this is where this project most recently changed its mind.</p>`,
+d:`<p>Mitochondrial impairment explains the secretory failure, since glucose-stimulated insulin release depends on oxidative metabolism. The cause is contested, with several partly supported and mutually inconsistent models. This project pursued one specific bridge to the interferon loop and abandoned it in late 2026.</p>`,
+e:`<p>Glucose-stimulated insulin secretion is metabolically gated: glucose oxidation raises the ATP/ADP ratio, closing K-ATP channels and triggering depolarisation and calcium-dependent exocytosis. Reduced OXPHOS components including SDHC in insulitis-negative islets therefore map directly onto the observed functional deficit. Causation remains open across cytokine, viral, epigenetic and interferon-linked models; the mitochondrial-dsRNA route has now been excluded on two independent lines.</p>`,
+children:[
+ {id:"m-cyt",label:"Cytokines at\na distance",title:"Model 1: cytokines acting at a distance",cl:"mito",ev:"contested",
+  p:`<p>Perhaps inflammatory signals travelling in the blood damage the power units without any immune cell needing to arrive. That would fit the damage seen in untouched islets, but it does not explain why some islets are spared and others are not.</p>`,
+  d:`<p>IL-1β, IFN-γ and TNF from circulating or nearby immune cells could impair mitochondrial function without direct contact. This accounts for damage in non-infiltrated islets but not for the marked heterogeneity between neighbouring islets.</p>`,
+  e:`<p>Proinflammatory cytokines impair beta-cell mitochondrial function via iNOS induction, nitric oxide inhibition of complex IV, and NF-κB-dependent programmes. Consistent with a systemic signal and with the authors' own interpretation of the insulitis-independent data. Principal weakness is heterogeneity: a uniformly distributed humoral signal predicts uniform injury, whereas islet-to-islet variation is pronounced, requiring an additional susceptibility variable.</p>`},
+ {id:"m-vir",label:"Direct viral\ndamage",title:"Model 2: direct viral damage",cl:"mito",ev:"contested",links:["cvb"],
+  p:`<p>Viruses interfere with the power units of the cells they infect. Plausible in the laboratory, but there is little direct evidence of it happening in human islets.</p>`,
+  d:`<p>Enteroviral proteins disrupt mitochondrial dynamics and mitophagy in cell lines. The mechanism is plausible but direct evidence in human islet tissue is limited, and it inherits the unresolved causation problem from the enterovirus hypothesis.</p>`,
+  e:`<p>Enteroviral 2B and 3A proteins perturb membrane trafficking and calcium handling, and several picornaviruses cleave MAVS and modulate mitophagy, which would impair bioenergetics while blunting innate signalling. Limited human islet evidence, and confounded by the low detection frequency of viral products. Also partly self-undermining: MAVS cleavage would attenuate rather than sustain the interferon signal the loop requires.</p>`},
+ {id:"m-epi",label:"Epigenetic\nreprogramming",title:"Model 3: epigenetic reprogramming",cl:"mito",ev:"contested",
+  p:`<p>Perhaps the cells are not damaged so much as reprogrammed: the instructions for building new power units get switched off. That would make the loss lasting, and harder to reverse.</p>`,
+  d:`<p>Stress-induced chromatin changes could suppress the mitochondrial biogenesis programme, notably the PGC-1α axis. This would make the deficit durable and self-maintaining rather than a transient response, and would predict that removing the stress is insufficient for recovery.</p>`,
+  e:`<p>Proposed suppression of PPARGC1A and downstream NRF1/TFAM-dependent biogenesis via promoter methylation or repressive histone marks, rendering the deficit heritable through cell state rather than dependent on continuing insult. Attractive for explaining persistence and for consistency with dedifferentiation signatures in residual beta cells. Largely untested directly in human early-T1D beta cells; would be addressable in HPAP single-cell multiome data.</p>`},
+ {id:"m-loss",label:"Loss of a\nprotective response",title:"Model 4: loss of a protective response",cl:"mito",ev:"early",links:["ifn"],
+  p:`<p>Our current best guess, and the opposite of what we previously thought. Perhaps the problem is not that the power units are doing damage, but that they have lost a defence they normally provide. Evidence in human tissue points this way: the protective response is weaker in the cells that survive in people with the disease.</p>`,
+  d:`<p>A 2026 study found that interferon-induced mitochondrial reactive oxygen species are required for the normal antiviral response in healthy human beta cells, and that the signature of this response is enriched in donors without diabetes and in autoantibody-positive donors but diminished in the beta cells remaining in T1D donors.</p><p>On this reading, the defect is a failure of resilience rather than an excess of damage, which inverts the model this project previously pursued.</p>`,
+  e:`<p>"A mitochondrial ROS-dependent antiviral response promotes β cell resilience and is diminished in donors with type 1 diabetes" (2026, nPOD-linked): mtROS downstream of IFN-α is necessary for acute antiviral competence; the ROS-high transcriptional signature is enriched in ND and AAb+ donors and depleted in residual T1D beta cells. Reframes the mitochondrial question from pathogenic ROS excess to failed adaptive response, and directly contradicts the interferon-ROS-dsRNA damage loop. Testable prediction: decline of the ROS-competent signature should precede C-peptide loss and colocalise with insulitis-independent dysfunction rather than with ISG burden.</p>`},
+ {id:"mtdsrna",label:"Abandoned:\nmt-dsRNA bridge",title:"Abandoned: mitochondrial dsRNA as the bridge",cl:"mito",ev:"contested",
+  p:`<p>Kept here deliberately as a record of a wrong turn. We thought damaged power units might leak material resembling a virus, keeping the alarm switched on. It would have tied two puzzles together neatly. Human evidence went against it twice, and we dropped it.</p><p>Appealing ideas are not necessarily correct, which is worth showing rather than quietly deleting.</p>`,
+  d:`<p>The proposal was a closed loop: interferon raises mitochondrial reactive oxygen species, which releases mitochondrial double-stranded RNA into the cytosol, where MDA5 detects it and produces more interferon.</p><p>Two independent lines contradict it. In human beta cells, mitochondrial dsRNA accumulates only in dividing cells and forcing accumulation produced no interferon response, while mature beta cells rarely divide. And the 2026 finding that this reactive oxygen response is protective, and diminished in T1D, reverses the assumed direction.</p>`,
+  e:`<p>Thread A proposed IFN → mtROS → cytosolic mt-dsRNA → MDA5 → IFN. Supporting: the 2026 "Draw-and-Release" bioRxiv model (editing-independent ADAR1 loss raising mtROS, matrix retention of mt-dsRNA, cytosolic release on SOD2/protector failure, mitoTEMPO rescue in Adar1-KO mice) and the 2018 Nature demonstration that escaped mt-dsRNA activates MDA5. The "release" precondition was separately plausible: beta cells constitutively express low SOD, catalase and GPX relative to other tissues and to alpha cells, and SOD2 is further downregulated under oxidative stress in EndoC-βH1 and donor islets.</p><p>Against: the 2021 Autoimmunity Highlights finding that mt-dsRNA accumulation in human beta cells is proliferation-dependent, with PNPT1/SUV3 knockdown producing no IFN response; and decisively the 2026 mtROS-resilience data inverting directionality. We judged the 2021 result reconcilable because it tested one hit where the model requires two, but directionality is not reconcilable. Abandoned.</p>`,
+  children:[
+   {id:"a-for1",label:"Was for:\nDraw-and-Release",title:"Was supporting: the Draw-and-Release model",cl:"mito",ev:"early",
+    p:`<p>A 2026 preprint in other cell types proposed that this material builds up inside the power units and escapes only when the cell's defences fail. An antioxidant reduced the damage in mice. It was never tested in insulin-producing cells.</p>`,
+    d:`<p>In non-beta cell lines, ADAR1 loss independent of its editing function raises mitochondrial ROS. Mitochondrial dsRNA accumulates in the matrix and reaches the cytosol only when protectors such as SOD2 fail, driving interferon. MitoTEMPO reduced liver damage in Adar1-knockout mice. A preprint, never tested in beta cells.</p>`,
+    e:`<p>Two-hit model: editing-independent ADAR1 loss elevates mtROS (hit one) with matrix retention of mt-dsRNA; cytosolic release requires failure of antioxidant protectors including SOD2 (hit two), yielding MDA5-dependent IFN. MitoTEMPO rescue in Adar1-KO murine liver supports ROS dependence. Unreviewed, non-beta-cell, and now superseded in this project by directionality evidence. Retained as an example of over-weighting a mechanistically elegant preprint.</p>`},
+   {id:"a-against",label:"Against:\nneeds division",title:"Against: accumulation requires proliferation",cl:"mito",ev:"moderate",
+    p:`<p>In human insulin-producing cells, this material only builds up in cells that are dividing. Forcing it to build up produced no alarm at all. Mature insulin-producing cells almost never divide.</p>`,
+    d:`<p>In human beta cells, mitochondrial dsRNA accumulation is proliferation-dependent. Forcing accumulation by knocking down the degradosome components PNPT1 and SUV3 produced no interferon response. Mature beta cells are largely post-mitotic, so the proposed source is unavailable in the relevant cell state.</p>`,
+    e:`<p>Autoimmunity Highlights 2021: mt-dsRNA accumulation in human beta-cell models tracks proliferative status; PNPT1/SUV3 knockdown-forced accumulation failed to induce an IFN response, indicating either insufficient cytosolic translocation or inadequate MDA5 engagement. Given beta-cell quiescence in adult human islets, the ligand supply the loop requires is not demonstrable in the physiologically relevant state. Together with the mtROS-resilience data, decisive against the thread.</p>`}
+  ]}
+]},
+
+/* CURES */
+{id:"cure",label:"Cure\napproaches",title:"Cure approaches",cl:"cure",ev:"moderate",
+p:`<p>Any cure has to answer two questions: can we give the body new insulin-producing cells, and can we stop those cells being destroyed as well? Most research is strong on one and weak on the other.</p><p>The ranking here is this project's own judgement, explained on the Our Own Hypothesis tab. It is not a prediction of what will reach patients first.</p>`,
+d:`<p>Each approach is scored against the root-cause model: does it replace beta cells, and does it durably prevent their destruction? Cell replacement has advanced considerably, including rapid progress in manufacturing in China, but the autoimmune problem remains the binding constraint.</p>`,
+e:`<p>Scoring axes: replacement adequacy, durable protection from recurrent autoimmunity and alloimmunity, scalability of supply, and patient burden. Ranking is ceiling × evidence strength, not probability of first approval. The decisive 2026 datum is clinical confirmation that autologous stem-cell-derived grafts are destroyed by recurrent autoimmunity under incomplete immunosuppression, which elevates immune engineering from desirable to necessary.</p>`,
+children:[
+ {id:"hipo",label:"#1 Hypoimmune\nislets",title:"Hypoimmune edited islets",cl:"cure",ev:"early",rank:1,links:["cd8","ifn"],
+  p:`<p>The most ambitious idea: edit the replacement cells so the immune system cannot see them. If it works, a person would need neither insulin nor anti-rejection drugs.</p><p>One man has had such cells in his arm for 14 months with no drugs at all, and they are still making insulin. That is one person at a small dose, so it shows the principle works, not that the treatment does.</p>`,
+  d:`<p>Gene edits remove the surface molecules the immune system inspects and add a signal that tells innate immune cells to leave the graft alone, hiding it from both rejection and autoimmunity. Highest ceiling of any approach — no insulin and no immunosuppression — on the weakest evidence: a single patient at low dose.</p><p>In monkeys, similarly edited islets held for over six months without immunosuppression.</p>`,
+  e:`<p>Canonical edit set: B2M knockout (abolishing HLA class I surface presentation), CIITA knockout (abolishing class II), and CD47 overexpression to suppress the NK and macrophage killing that class I loss would otherwise invite. Human proof of concept at 14 months without immunosuppression (n=1, low dose); NHP data show C-peptide normalisation within one week and stability beyond six months.</p><p class="note"><b>Against the root cause:</b> hiding the graft evades the effector phase but does nothing to the upstream driver. Whether hypoimmune grafts still accrue interferon-mediated stress and dysfunction is untested, and HLA-I knockout removes exactly the molecule whose hyperexpression marks the disease — making these grafts an unintended test of whether antigen display is necessary for beta-cell failure.</p><p>Residual risks: incomplete off-target characterisation and theoretical oncogenic risk from diminished immune surveillance.</p>`,
+  children:[
+   {id:"up421",label:"Sana UP421",title:"Sana UP421: edited donor islets",cl:"cure",ev:"early",
+    p:`<p>Donor islet cells, gene-edited to hide, injected into a forearm muscle with no anti-rejection drugs. Still working at 14 months, confirmed both by blood tests and by scans showing the cells are still there.</p>`,
+    d:`<p>A single long-standing T1D recipient received hypoimmune-modified donor islets intramuscularly without immunosuppression. At 14 months, fasting and meal-stimulated C-peptide were comparable to the first six months, and PET-MRI at weeks 12 and 52 confirmed graft persistence. No safety concerns. Published as an NEJM letter and presented at EASD 2026.</p>`,
+    e:`<p>Allogeneic primary islets, CRISPR-Cas12b-edited (B2M/CIITA knockout, CD47 overexpression), transplanted intramuscularly in the forearm in an investigator-sponsored study at Uppsala (Carlsson). Month-14 fasting and MMTT-stimulated C-peptide comparable to months 0–6; serial PET-MRI localisation at weeks 12 and 52; no immunosuppression; no serious adverse events. Limitations: n=1, sub-therapeutic graft dose, no glycaemic efficacy claim. The forearm site was chosen for imaging access and retrievability, which is a deliberate contrast with intraportal delivery.</p>`,
+    src:[["Sana Q3 2026 results","https://www.biospace.com/press-releases/sana-biotechnology-reports-third-quarter-2026-financial-results-and-business-updates"],["Fierce Biotech","https://www.fiercebiotech.com/biotech/sana-sees-14-month-insulin-production-transplanted-islet-therapy-single-type-1-diabetes"]]},
+   {id:"sc451",label:"Sana SC451",title:"Sana SC451: the scalable version",cl:"cure",ev:"early",
+    p:`<p>The version that could actually treat large numbers of people, because the cells are grown from stem cells rather than taken from donors. It has not yet started human trials, and the company's funding runs to mid-2027.</p>`,
+    d:`<p>An iPSC-derived islet therapy carrying the same hypoimmune edits as UP421, intended to remove the donor-supply constraint. The application to begin trials has still not been filed, guided as "as early as 2026" with a clinical start "later this year" and data in 2027. Cash stood at $121.7 million at the end of September 2026, funding operations into mid-2027.</p>`,
+    e:`<p>SC451 is the iPSC-derived, HIP-edited counterpart to UP421, removing cadaveric dependence. IND unfiled as of the Q3 2026 report. A Mayo Clinic collaboration addresses standardisation of manufacture and delivery. Financing risk is material and should be treated as part of the technical risk: a mid-2027 runway against an unfiled IND and a 2027 data guide leaves little margin. A full-dose cohort demonstrating durability without immunosuppression is the single most informative pending result in the field and this project's primary re-ranking trigger.</p>`},
+   {id:"crispr",label:"CRISPR Tx /\nVertex",title:"Other hypoimmune programmes",cl:"cure",ev:"early",
+    p:`<p>Several other companies are pursuing the same idea, which is a good sign for the approach even if no single programme succeeds.</p>`,
+    d:`<p>CRISPR Therapeutics' CTX211 is in Phase 1 with no recent data. Vertex has licensed CRISPR's hypoimmune edits for its own islet programme, and Seraxis is also active. A first-in-human hypoimmune study was presented at ISSCR 2026 by Schrepfer, who developed the platform.</p>`,
+    e:`<p>CTX211 (CRISPR Therapeutics): gene-edited allogeneic stem-cell-derived islets, Phase 1, no recent disclosure. Vertex holds a licence to CRISPR hypoimmune technology, giving the best-capitalised cell-therapy developer a route to the same endpoint. Alternative engineering strategies in development add PD-L1, HLA-G or PD-L2, or locally expressed tolerogenic cytokines (IL-10, TGF-β, IL-2 N88D) to recruit Tregs, with murine graft survival to roughly eight weeks. Platform breadth is a genuine argument for the approach class, independent of any one sponsor's execution.</p>`,
+    src:[["ISSCR 2026 first-in-human","https://www.isscr.org/isscr-news/new-first-in-human-study-presented-at-isscr-2026-explores-immune-engineered-cell-therapy-approach-for-type-1-diabetes"]]}
+  ]},
+ {id:"manu",label:"#2 Manufactured\nislets + drugs",title:"Manufactured islets with targeted immunosuppression",cl:"cure",ev:"moderate",rank:2,links:["cd8"],
+  p:`<p>The approach most likely to reach patients first: grow insulin-producing cells in large quantities, transplant them, and protect them with anti-rejection drugs. It works — people have come off insulin entirely — but they take drugs for life, and over the long term many grafts eventually fail.</p>`,
+  d:`<p>Produces beta cells at scale and protects them pharmacologically. Highest near-term probability of all approaches. The trade-off is lifelong immunosuppression, and islet grafts lose function in 50–70% of recipients long-term. Recent work suggests part of that failure is caused by the anti-rejection drugs themselves.</p><p>China's programmes sit here. Their advance is in manufacturing, not in solving autoimmunity.</p>`,
+  e:`<p>Replacement is solved in principle: stem-cell-derived islets produce insulin independence in appropriately selected recipients. The binding constraints are immunological and logistical, not differentiation-related. Long-term graft attrition of 50–70% is now partly attributable to calcineurin-inhibitor beta-cell toxicity rather than to rejection alone, which reframes a chronic failure mode as iatrogenic and addressable.</p><p class="note"><b>Against the root cause:</b> cells are replaced while the disease process continues unmodified. The Lancet E-islet series provides the clinical demonstration — autologous graft loss to recurrent autoimmunity under incomplete immunosuppression.</p>`,
+  children:[
+   {id:"vx017",label:"Vertex VX-017\n(now the lead)",title:"Vertex VX-017: the universal-donor product",cl:"cure",ev:"early",
+    p:`<p>Vertex's earlier treatment only suited people with certain blood types. This newer version suits everyone, and the company has now made it the priority. It is in early trials, with larger ones planned for 2027.</p>`,
+    d:`<p>The blood-group-O version of zimislecel, roughly doubling the eligible population from about 60,000 to about 120,000 people with severe hypoglycaemia. Vertex is enrolling and dosing a Phase 1/2 trial, holds FDA Fast Track designation, and expects to enter pivotal development in 2027. In November 2026 Vertex said it had decided to focus on accelerating this programme.</p>`,
+    e:`<p>VX-017 is the universal-donor (blood group O) stem-cell-derived islet line, addressing the ABO restriction that limits zimislecel to blood types A and A/B. Phase 1/2 enrolling and dosing; Fast Track granted; pivotal development guided for 2027. The Q3 2026 decision to prioritise VX-017 displaces zimislecel as the lead and removes its previously guided 2026 global submission from the critical path. Still requires chronic immunosuppression, so the ceiling is unchanged from zimislecel; only reach improves.</p>`,
+    src:[["Vertex Q3 2026 results","https://news.vrtx.com/news-releases/news-release-details/vertex-reports-third-quarter-2026-financial-results"]]},
+   {id:"zimi",label:"Zimislecel\n(superseded)",title:"Zimislecel (VX-880)",cl:"cure",ev:"moderate",
+    p:`<p>The treatment that proved this can work: ten of twelve patients stopped needing insulin altogether, with no severe low-sugar episodes. It has now been overtaken by the version that suits more blood types.</p>`,
+    d:`<p>In the Phase 1/2 cohort, 10 of 12 patients became insulin-free with no severe hypoglycaemic events, using embryonic stem-cell-derived islets with standard immunosuppression. Dosing paused in late 2025 for a manufacturing analysis and resumed by Q1 2026. The promised 2026 global submission is no longer mentioned, and the product is limited to blood types A and A/B.</p>`,
+    e:`<p>Allogeneic hESC-derived, fully differentiated islet cell therapy by intraportal infusion with chronic immunosuppression; RMAT and Fast Track (FDA), PRIME (EMA), ILAP Innovation Passport (MHRA). Public efficacy remains the 12-patient Phase 1/2 dataset (10/12 insulin-independent, zero severe hypoglycaemic events), re-presented at CRC 2026. Late-2025 dosing pause for internal manufacturing analysis, resumed by Q1 2026, findings undisclosed. As of Q3 2026 the previously guided 2026 submission is absent from disclosure and development focus has moved to VX-017. Blood-group restriction reflects parental line ABO expression.</p>`},
+   {id:"cipsc",label:"China: CiPSC\nislets (Deng)",title:"China: chemically reprogrammed islets",cl:"cure",ev:"early",links:["cd8","vx264","hipo"],
+    p:`<p>A Chinese team turned a patient's own fat cells into stem cells using only chemicals, grew insulin-producing cells from them, and placed them under the abdominal muscle where they can be scanned and removed if needed. She stopped needing insulin after 75 days.</p><p>Widely reported as a cure. She was, however, already taking anti-rejection drugs following two liver transplants, so this does not show that a patient's own cells escape the immune attack.</p>`,
+    d:`<p>Autologous fat-derived cells were reprogrammed with small molecules rather than viral vectors, differentiated into islets, and implanted beneath the abdominal anterior rectus sheath. The first T1D patient was insulin-independent from day 75, with time in range above 98% and HbA1c around 5% at one year. The product RGB-5088 is in Phase 1, with Phase 2/3 planned and an approval filing projected for October 2027. More than one patient has been treated.</p><p>The implant site can be imaged and the graft retrieved — a different answer to the problem encapsulation tried to solve.</p>`,
+    e:`<p>CiPSC-islets (Deng Hongkui, Peking University; Reprogenix Bioscience) via chemical reprogramming of autologous adipose-derived cells using small molecules only, avoiding integrating vectors; differentiated and transplanted beneath the abdominal anterior rectus sheath (ChiCTR2300072200). Sustained insulin independence from day 75; TIR >98%, HbA1c ~5% at 12 months; all study endpoints met at one year. Reprogramming requires ~59 days per patient, a structural constraint on autologous scaling. RGB-5088 Phase 1 ongoing; BLA projected October 2027.</p><p class="note"><b>Immunosuppression:</b> the recipient received basiliximab, etanercept, tacrolimus and mycophenolate mofetil, and had prior history of two liver transplants and a failed islet transplant. No inference about autoimmune evasion is supportable from this case.</p>`,
+    src:[["Cell 2024 (PKU summary)","https://web.bio.pku.edu.cn/en/index/detail-2052.html"],["Reprogenix at BIO","https://convention.bio.org/program-1/reprogenix-bioscience"],["Review of regimens","https://pmc.ncbi.nlm.nih.gov/articles/PMC13394088/"]],
+    children:[
+     {id:"cipsc-chem",label:"Small-molecule\nreprogramming",title:"Chemical reprogramming",cl:"cure",ev:"moderate",
+      p:`<p>Normally, turning adult cells back into stem cells uses a virus to deliver instructions. This method uses only chemicals, so nothing is permanently inserted into the cell's own DNA. It is slower: about two months per patient.</p>`,
+      d:`<p>Uses small molecules instead of Yamanaka transcription factors delivered by viral vectors, avoiding genomic integration and its associated risks. The trade-off is time: approximately 59 days of reprogramming per patient.</p>`,
+      e:`<p>Chemical induction of pluripotency replaces OSKM transduction with a staged small-molecule regimen, eliminating insertional mutagenesis risk and simplifying the regulatory profile of the starting material. Deng's 2024 Future Science Prize recognised the platform. The ~59-day per-patient timeline makes autologous CiPSC manufacture inherently bespoke; the technology's broader value may lie in allogeneic banked lines rather than per-patient production.</p>`},
+     {id:"cipsc-full",label:"All islet cell\ntypes (2025)",title:"Endocrine-complete islets",cl:"cure",ev:"early",
+      p:`<p>Real islets contain several hormone-producing cell types, not just the insulin ones. This team made clusters containing all of them, and in mice they restored the body's defence against blood sugar going too low — a genuine safety advantage.</p>`,
+      d:`<p>In August 2025 Deng's team reported the first differentiation of human pluripotent stem cells into islets containing the full set of endocrine subtypes. In diabetic mice these protected against both high and low blood glucose, restoring the counter-regulatory response that beta-cell-only clusters cannot provide.</p>`,
+      e:`<p>Subtype-complete PSC-islets including alpha, beta, delta and additional endocrine populations, with quantitative confirmation that optimised composition better maintains physiological glucose and restores hypoglycaemic counter-regulation in murine models. Mechanistically important: glucagon-competent alpha cells address iatrogenic hypoglycaemia risk, the very indication for which zimislecel and VX-017 are being developed. If it translates, subtype completeness becomes a meaningful differentiator between products rather than a refinement.</p>`,
+      src:[["PKU news, Aug 2025","https://newsen.pku.edu.cn/news_events/news/research/15074.html"]]}
+    ]},
+   {id:"eislet",label:"China: E-islets\n(key finding)",title:"China: endoderm stem-cell islets",cl:"cure",ev:"moderate",links:["cd8","hipo"],
+    p:`<p>A faster way to grow islet cells, from a halfway stage rather than from full stem cells: 14 days instead of 40, with a lower risk of tumours. Three people with type 1 diabetes were treated, including a 15-year-old girl, the first child to receive this.</p><p>This study produced the most important finding of the year for understanding cures. One patient received cells grown from her own body. When her anti-rejection drugs were not strong enough, the same immune attack that caused her diabetes destroyed the new cells. Her first transplant failed completely.</p>`,
+    d:`<p>E-islets start from endoderm stem cells rather than fully pluripotent cells, cutting culture from about 40 days to 14 and lowering tumour risk, since endoderm stem cells do not proliferate in the body. Three C-peptide-negative T1D recipients were treated with autologous and allogeneic grafts; all received tacrolimus and mycophenolate.</p><p>The decisive result: in the autologous recipient, improvement occurred only under strong immunosuppression, and incomplete immunosuppression caused graft failure from recurrent autoimmunity. Her first graft was lost; a second improved control until it too was lost after non-adherence. The fully mismatched 45-year-old man became insulin-independent by week 36, and the 15-year-old girl reached normal C-peptide with much reduced insulin use. The allogeneic product E-islet 01 has IND clearance in both China and the US.</p>`,
+    e:`<p>Yin Hao (Shanghai Changzheng) and Cheng Xin (CAS CEMCS), Lancet Diabetes &amp; Endocrinology 2026: autologous and allogeneic endoderm-stem-cell-derived islets in three recipients with complete loss of endogenous beta-cell function. Endodermal intermediate shortens differentiation ~40 → ~14 days and reduces teratoma risk through absence of in vivo proliferation. All received tacrolimus plus mycophenolate mofetil with anti-inflammatory cover.</p><p class="note"><b>Decisive finding:</b> in the autologous recipient, metabolic improvement occurred only under potent immunosuppression, and incomplete immunosuppression produced graft failure attributed to recurrent autoimmunity — first graft lost, second lost after non-adherence. Direct human evidence that autologous SC-islets, carrying identical HLA and target antigens, remain substrates for the original autoimmune response.</p><p>Allogeneic outcomes under full-dose immunosuppression: fully HLA-mismatched 45-year-old insulin-independent by week 36; partially mismatched 15-year-old reaching threshold C-peptide with markedly reduced exogenous insulin. E-islet 01 IND cleared in China (April 2025) and the US (January 2026).</p>`,
+    src:[["Lancet Diabetes & Endocrinology","https://www.thelancet.com/journals/landia/article/PIIS2213-8587(25)00423-1/fulltext"],["Review of regimens and outcomes","https://pmc.ncbi.nlm.nih.gov/articles/PMC13394088/"],["Chinese Academy of Sciences","https://english.cas.cn/newsroom/cas-in-media/202603/t20260318_1152861.shtml"]]},
+   {id:"tego",label:"Tegoprubart\n(gentler drugs)",title:"Tegoprubart: avoiding the toxic drug",cl:"cure",ev:"early",
+    p:`<p>The standard anti-rejection drug may itself be harming the transplanted cells. Replacing it with a more targeted antibody allowed all twelve patients in a pilot study to come off insulin, and the cells settled in better than in previous patients.</p>`,
+    d:`<p>An anti-CD40L antibody used instead of calcineurin inhibitors alongside donor islets. In the UChicago pilot, 12 of 12 recipients became insulin-independent, median follow-up 8 months and maximum 22, with engraftment three to five times higher than historical tacrolimus comparators. This supports tacrolimus beta-cell toxicity as a hidden cause of graft failure. Eledon filed a registrational application in September 2026. Uncontrolled pilot; immunosuppression and cadaveric supply both remain.</p>`,
+    e:`<p>Tegoprubart (anti-CD40L, formerly AT-1501) in a CNI-free regimen with cadaveric islets at UChicago (Witkowski): 12/12 insulin independence, median 8 months, max 22; graft function standardised to islet equivalents infused 3–5× historical tacrolimus controls. Interpretation: calcineurin inhibitors are directly toxic to beta cells and contribute materially to the 50–70% long-term attrition, so part of a long-standing failure mode is iatrogenic. Caveats: historical rather than randomised controls, uncontrolled pilot, chronic immunosuppression retained, cadaveric supply unresolved. Highest-value near-term combination partner for any manufactured-islet product.</p>`,
+    src:[["Close Concerns landscape","https://cckb.closeconcerns.com/r/ed822446"]]},
+   {id:"vx264",label:"VX-264 failure\n(encapsulation)",title:"VX-264: the encapsulation failure",cl:"cure",ev:"strong",
+    p:`<p>An attractive idea that did not work: put the cells in a protective capsule so the immune system cannot reach them, avoiding drugs entirely. The cells did not produce enough insulin, and the programme was stopped in March 2025.</p>`,
+    d:`<p>Vertex's device-encapsulated islets failed to produce C-peptide increases large enough to deliver clinical benefit, and development was discontinued in March 2025. The likely explanation is that any barrier dense enough to exclude immune cells also restricts oxygen and nutrient exchange, starving the graft.</p>`,
+    e:`<p>VX-264 placed the same cell product as zimislecel in an immunoprotective device, discontinued March 2025 for insufficient C-peptide. The generalisable lesson is a mass-transfer constraint: immune exclusion and adequate oxygen and nutrient diffusion are in tension, and viable graft mass scales poorly within a diffusion-limited device. This is why retrievable but non-encapsulated sites — the abdominal rectus sheath, forearm muscle — have displaced encapsulation as the retrievability strategy, and why hypoimmune editing addresses immune protection without a diffusion barrier at all.</p>`}
+  ]},
+ {id:"combo",label:"#3 Combination\nimmunotherapy",title:"Combination immunotherapy with beta-cell protection",cl:"cure",ev:"moderate",rank:3,links:["ifn","treg","er"],
+  p:`<p>Instead of replacing cells, protect the ones a person still has. This only helps people diagnosed recently or identified before symptoms, which is a real limitation — but it is the only approach aimed at the disease process itself rather than its consequences.</p><p>The problem found this year: single treatments stop working once the patient stops taking them.</p>`,
+  d:`<p>Preserves residual beta-cell mass by modulating the immune response, optionally combined with agents that protect the beta cell directly. The only approach that addresses the root process, but applicable only at new-onset or earlier stages. Moved down from second place after the BANDIT benefit faded on withdrawal. Expert consensus at CRC 2026 was that the end state combines this with replacement.</p>`,
+  e:`<p>Rationale: residual beta-cell mass at diagnosis is substantial, and preservation yields durable glycaemic benefit. Constraint: applicability is limited to stage 1–3 early disease, excluding the established-disease majority. Demoted on BANDIT 96-week waning, which indicates suppression without reset and implies either indefinite dosing or genuine combination. CRC 2026 debate (Senior vs Dayan) converged on combination as the end state, with replacement supplying mass and immunotherapy supplying protection.</p>`,
+  children:[
+   {id:"tep",label:"Teplizumab",title:"Teplizumab",cl:"cure",ev:"strong",links:["aab"],
+    p:`<p>The first approved treatment that changes the course of the disease rather than replacing insulin. Given to people with the warning antibodies but not yet diabetes, it delays the onset by around two years on average. It does not prevent it.</p>`,
+    d:`<p>An anti-CD3 antibody, FDA-approved to delay progression from stage 2 to stage 3, with a median delay of roughly two years. Its existence is why autoantibody screening has practical consequences: identifying someone at stage 2 now offers an intervention as well as information.</p>`,
+    e:`<p>Teplizumab (anti-CD3, Fc-modified) induces partial, transient T-cell modulation with exhaustion-like phenotypes in autoreactive CD8 populations; approved for stage 2 delay with median ~2-year benefit, best in those with higher baseline C-peptide. A single 14-day course with multi-year effect is notable against BANDIT's waning and suggests depletion or exhaustion achieves something closer to a reset than pathway blockade does — relevant to combination design.</p>`},
+   {id:"bari",label:"Baricitinib\n(JAK1/2)",title:"Baricitinib and the BANDIT result",cl:"cure",ev:"moderate",links:["jak","tyk2","ifn"],
+    p:`<p>An existing arthritis tablet that protects insulin-producing cells in newly diagnosed patients. Two years in, the benefit faded once people stopped taking it, particularly in children.</p><p>Disappointing as a treatment, but informative: it suggests whatever drives the disease is still running underneath, waiting.</p>`,
+    d:`<p>Preserves C-peptide while taken. At 96 weeks (Diabetes Care, August 2026) the benefit waned after withdrawal, more clearly in children than adults. Lilly began Phase 3 (BARICADE) in 2026. Mechanistically this is the strongest practical evidence for a self-sustaining driver: blocking interferon signalling suppresses the disease without resetting it.</p>`,
+    e:`<p>Baricitinib (JAK1/2 inhibitor) preserved C-peptide on drug in BANDIT; 96-week follow-up shows non-durable benefit off drug with greater paediatric regression. Phase 3 BANDIT-successor BARICADE launched 2026. Mechanistic reading: pathway blockade downstream of IFNAR does not eliminate the upstream ligand or the cellular state sustaining it, consistent with a self-perpetuating loop. Genetic concordance with protective TYK2 hypomorphs supports the target while bounding expectations — a protective allele acts from conception, whereas a drug acts for the duration of dosing.</p>`},
+   {id:"others",label:"Tolerance &\nprotection",title:"Tolerance and beta-cell protection",cl:"cure",ev:"early",links:["treg","er"],
+    p:`<p>Several newer approaches try to teach the immune system to accept insulin-producing cells, rather than switching the whole immune system down. Others try to make the cells themselves tougher. Both are early.</p>`,
+    d:`<p>CNP-103 uses nanoparticles carrying islet antigen to retrain the response; 32-patient safety data exist, with efficacy expected in 2026–27. SAB-142, a humanised ATG, preserved C-peptide in all four Phase 1 patients. SERCA activation delayed disease in animals by protecting the beta cell directly. WAVE-T1D tests sequential combinations, completing around 2030.</p>`,
+    e:`<p>COUR CNP-103: tolerogenic nanoparticle with islet antigen, targeting the Treg/IL-2 axis; n=32 safety, efficacy readout late 2026/2027; antigen-specific design avoids the narrow therapeutic window of low-dose IL-2. SAB-142: transchromosomic-bovine-derived human polyclonal ATG, Phase 1 n=4 with C-peptide preserved in all, designed to avoid serum sickness and permit redosing — redosing being the relevant feature given BANDIT's waning. SERCA2 activation (Evans-Molina): restores ER Ca²⁺, acts on the target cell and is therefore additive rather than overlapping with immunotherapy. WAVE-T1D: sequential low-dose ATG → adalimumab or verapamil, completion ~2030, explicitly designed around single-agent waning.</p>`}
+  ]},
+ {id:"toler",label:"Watch: tolerance\ninduction",title:"Watch: tolerance induction with donor bone marrow",cl:"cure",ev:"early",
+  p:`<p>A third route to the immune problem. Rather than hiding the cells or suppressing the immune system, this tries to persuade the immune system to accept the donor as part of the body, by also transplanting donor bone marrow.</p><p>One patient's time in the healthy range went from under 40% to nearly 100%. He had already had a kidney transplant, so this case could not test whether the drugs can be stopped — which is the whole point.</p>`,
+  d:`<p>Stanford's SPIRIT programme performed the first allogeneic islet transplant with tolerance induction: deceased-donor islets into the liver, followed the next day by donor bone marrow to establish mixed chimerism, in which donor and recipient immune systems coexist. C-peptide rose and time in range improved from under 40% to close to 100%. The prior kidney transplant meant the immunosuppression question could not be assessed; later patients are planned.</p>`,
+  e:`<p>Investigator-initiated protocol (Stanford Pancreatic Islet Replacement and Immune Tolerance; UCSF islet isolation), May 2025, reported April 2026. Intraportal cadaveric islet infusion followed at day 1 by donor bone marrow to induce mixed haematopoietic chimerism — a tolerance strategy orthogonal to both chronic immunosuppression and hypoimmune editing. Detectable C-peptide confirming engraftment; TIR &lt;40% → ~100%; four-day admission; follow-up duration unreported. Prior renal allograft precludes assessment of immunosuppression withdrawal, the only endpoint that distinguishes this class. If chimerism-based tolerance holds in an immunosuppression-naive recipient, it competes directly with hypoimmune editing while requiring no edited line and conferring tolerance to the autoantigens as well as the alloantigens — which, unlike editing, would address recurrent autoimmunity at its source.</p>`,
+  src:[["Stanford Health Care","https://stanfordhealthcare.org/stanford-health-care-now/2026/first-of-its-kind-allogeneic-islet-cell-transplant.html"]]},
+ {id:"prv",label:"Watch: CVB\nvaccine",title:"Watch: the coxsackievirus B vaccine",cl:"cure",ev:"early",links:["cvb"],
+  p:`<p>If a virus really does trigger type 1 diabetes, a vaccine could prevent it. The vaccine is safe so far and does not seem to provoke autoimmunity, but there is no evidence yet that it prevents diabetes, and finding out would take about a decade.</p>`,
+  d:`<p>PRV-101 is back with Vactech. Two-year follow-up shows durable neutralising antibodies and no autoantibody induction, with an immunology preprint describing a Tfh-skewed response without cytotoxic CD8 activation. The next step is Phase 1b in young children. Dropped from this project's top three for want of any efficacy data, and because its value depends entirely on the unresolved causation question.</p>`,
+  e:`<p>PRV-101 is a multivalent inactivated CVB1–5 vaccine; rights reacquired by Vactech. Two-year data show durable neutralising titres across serotypes with no autoantibody induction; an immunology preprint reports a Tfh-skewed humoral response without cytotoxic CD8 activation, addressing the theoretical concern that vaccination might itself provoke islet autoimmunity. Next step Phase 1b in young children. Removed from the top three: zero T1D efficacy data, unresolved enterovirus causation, and a prevention trial with an incidence endpoint in at-risk children that is roughly a decade from an answer. Uniquely, it is the only candidate that would prevent rather than treat — and the only one that would also settle the causation question either way.</p>`}
+]}
+]};
+
+/* ═════ causes chain ═════ */
+const CHAIN=[
+ {n:1,cl:"gen",t:"Inherited risk",
+  p:`<p>Some people inherit versions of immune genes that make it hard to tell insulin-producing cells apart from invaders. On their own these genes are not enough: most people who carry the highest-risk versions never develop diabetes.</p><p>Notably, many of these genes work in the system the body uses to detect viruses.</p>`,
+  d:`<p>HLA class II genes contribute roughly half of inherited risk, with DR3-DQ2 and DR4-DQ8 the main haplotypes and the DR3/DR4 heterozygote carrying the highest risk. Beyond HLA, the strongest loci cluster in a revealing pattern: RNA sensing and interferon response (IFIH1, TYK2), thymic insulin expression (INS VNTR) and lymphocyte signalling thresholds (PTPN22).</p><p>Genes set a threshold rather than a destiny, which is why something environmental has to be involved.</p>`,
+  e:`<p>HLA class II accounts for ~50% of heritability: DQ8 (DQA1*03:01-DQB1*03:02) and DQ2 (DQA1*05:01-DQB1*02:01), maximal in trans. Mechanism at residue level: absence of Asp57 on the DQ beta chain removes a salt bridge and alters P9 pocket electrostatics, favouring acidic and post-translationally modified anchors; insulin B:9-23 binds DQ8 in low-affinity register 3, permitting thymic escape of reactive clones. Non-HLA: IFIH1 gain-of-function risk with protective rare LOF; TYK2 P1104A protective hypomorph; INS VNTR class I reducing AIRE-dependent thymic preproinsulin expression; PTPN22 R620W altering CSK interaction and tolerance checkpoints. The convergence of susceptibility on the type I IFN axis is itself an argument for interferon-centred models.</p>`},
+ {n:2,cl:"env",t:"An environmental trigger",
+  p:`<p>Cases are rising faster than genes can explain, so something in the environment matters. Common viruses are the main suspect, found in the pancreas more often in people with the disease.</p><p>Whether they cause it or simply happen to be there is still unknown, and this page does not pretend otherwise.</p>`,
+  d:`<p>Coxsackievirus B is the leading candidate. Viral protein and RNA appear in T1D islets, and in the TEDDY birth cohort prolonged enterovirus-B shedding preceded islet autoantibodies. The proposed mechanism is persistent low-grade infection rather than acute destruction, which could keep interferon signalling raised for years.</p><p>No intervention has yet shown that preventing infection prevents diabetes, so causation remains open.</p>`,
+  e:`<p>Evidence for CVB: VP1 immunopositivity and enteroviral RNA in nPOD islets above control frequency; TEDDY prolonged EV-B shedding antecedent to seroconversion; CXADR expression at beta-cell secretory granules providing tropism. Proposed persistence mechanism: 5′-terminally deleted genomes replicating inefficiently but supplying continuous dsRNA for MDA5 without cytolysis — mechanistically the best available candidate for the persistent ligand an interferon loop requires, and testable by strand-specific detection in nPOD tissue. Counter-arguments: contested VP1 antibody specificity, inter-laboratory variability, and no directional evidence. Secondary candidates (microbiome composition, vitamin D, dietary antigen timing) lack consistent effect sizes and replication.</p>`},
+ {n:3,cl:"beta",t:"The cells begin to struggle",
+  p:`<p>This is where the picture changed recently. Using fresh slices of donated pancreas, researchers found that insulin-producing cells respond poorly to sugar whether or not immune cells have arrived — and that this is already true in people with the warning antibodies who do not yet have diabetes.</p><p>Something weakens these cells before the attack. That reorders the whole story.</p>`,
+  d:`<p>In live human pancreas slices, glucose responses were impaired equally in infiltrated and non-infiltrated islets, with reduced expression across the insulin secretion pathway, and the impairment was already present in multi-autoantibody-positive donors. The authors conclude that systemic inflammation rather than local infiltration most likely initiates dysfunction.</p><p>Independent work in 2026 found mitochondrial and protein-handling programmes impaired in islets no immune cells had entered, supporting the same conclusion.</p>`,
+  e:`<p>Huber et al., Cell Reports 2025: live pancreas slices, ND n=14, AAb+ n=11, T1D &lt;4 years n=9; glucose-stimulated responses impaired irrespective of infiltration status; reduced transcripts and proteins across glucose import, glycolysis and OXPHOS including SDHC, plus depolarisation machinery; effect present in multi-AAb+ donors before T-cell infiltration. Corroborated by bioRxiv July 2026 showing impaired mitochondrial and proteostatic programmes in insulitis-negative AAb+ and T1D islets. Since GSIS is metabolically gated through the ATP/ADP ratio and K-ATP closure, reduced OXPHOS capacity maps directly onto the functional deficit. This observation is the foundation of the project's model and the reason effector-only explanations are treated as incomplete.</p>`},
+ {n:4,cl:"beta",t:"They become conspicuous",
+  p:`<p>Stressed insulin-producing cells put far more identifying markers on their surface, and begin producing faulty and fused proteins the immune system was never taught to tolerate.</p><p>In effect, the struggling cell starts advertising itself as a target.</p>`,
+  d:`<p>Type I interferon drives HLA class I hyperexpression across islets, including islets with no infiltrate. Stress in the endoplasmic reticulum, partly from SERCA2 loss, triggers the unfolded protein response, generating hybrid insulin peptides and defective ribosomal products — neoantigens absent during immune education.</p><p>This is the step that links cellular stress directly to immune targeting, and it is the heart of the interferon loop.</p>`,
+  e:`<p>IFN-driven HLA class I hyperexpression increases presented preproinsulin epitope density, with dominant specificities including signal peptide and B-chain epitopes. SERCA2b downregulation depletes ER Ca²⁺, activating PERK, ATF6 and IRE1 arms of the UPR and perturbing proinsulin processing. Neoepitope classes: hybrid insulin peptides formed by non-templated transpeptidation plausibly in secretory granules, DRiPs from defective translation, plus deamidated and citrullinated species favoured by the DQβ57 P9 chemistry. HIP-reactive clones are isolated from insulitic lesions. The closed loop is: stress increases targets, targets increase attack, attack increases stress.</p>`},
+ {n:5,cl:"imm",t:"The immune attack",
+  p:`<p>Killer immune cells recognise the markers and destroy the insulin-producing cells. This part is not disputed.</p><p>What surprises people is the pattern: at any moment only a minority of islets are under attack, and many that have already lost insulin contain no immune cells at all.</p>`,
+  d:`<p>Preproinsulin-specific CD8 T cells kill beta cells displaying hyperexpressed HLA class I, with CD4 help, local cytokines and weakened regulatory constraint contributing. Insulitis is focal and asynchronous: infiltrated islets are a minority even near diagnosis, and insulin-deficient islets frequently have no infiltrate.</p><p>This cluster is also what defeats cell replacement. New cells carry the same targets, including cells grown from the patient.</p>`,
+  e:`<p>Effector phase dominated by preproinsulin-reactive CD8 T cells against hyperexpressed HLA-I, with contributions from CD4 help, IFN-γ and IL-1β, and impaired Treg constraint (IL2RA risk locus, reduced IL-2 responsiveness, unstable FOXP3). Human insulitis affects a low percentage of islets at any timepoint with lobular distribution — hence the ≥15 CD45+ cells in ≥3 islets threshold definition. Repositioned as amplifier rather than initiator: effector magnitude is partly a function of beta-cell state, since antigen display and neoepitope generation are upstream and interferon-dependent. Therapeutic consequence confirmed clinically in 2026: autologous stem-cell-derived grafts share HLA and antigens and are destroyed by recurrent autoimmunity when immunosuppression is incomplete.</p>`},
+ {n:6,cl:"mito",t:"Insulin production fails",
+  p:`<p>Insulin-producing cells sense sugar by burning it, so they depend on their internal power units. Those units are impaired in this disease, which is why the cells stop releasing insulin properly even before they die.</p><p>Why the power units fail is genuinely unresolved, and it is where this project most recently changed its mind — the current best reading is that the cells lose a defence rather than suffer an attack from within.</p>`,
+  d:`<p>Mitochondrial impairment explains the secretory failure, since glucose-stimulated insulin release depends on oxidative metabolism. Several models compete: cytokines acting at a distance, direct viral damage, epigenetic suppression of the mitochondrial biogenesis programme, and interferon-linked routes.</p><p>A 2026 finding reframed this. Interferon-induced mitochondrial reactive oxygen species turn out to be part of a protective antiviral response, and that response is diminished in the beta cells remaining in people with T1D. The defect may be lost resilience rather than excess damage.</p>`,
+  e:`<p>GSIS is metabolically gated: glucose oxidation raises ATP/ADP, closing K-ATP channels, depolarising the membrane and triggering Ca²⁺-dependent exocytosis, so reduced OXPHOS components including SDHC in insulitis-negative islets map directly onto observed dysfunction. Competing causal models: cytokine action at a distance (iNOS, NO inhibition of complex IV — consistent with systemic signalling but failing to explain islet heterogeneity); direct viral interference with dynamics and mitophagy (limited human islet evidence, and partly self-undermining since MAVS cleavage would attenuate IFN); epigenetic suppression of the PPARGC1A-NRF1-TFAM axis (explains persistence, largely untested in human early-T1D beta cells).</p><p>Current best reading: the 2026 nPOD-linked finding that IFN-induced mtROS is required for beta-cell antiviral competence, with the ROS-high signature enriched in ND and AAb+ donors and depleted in residual T1D beta cells, favours failed resilience over pathogenic ROS. This excludes the mitochondrial-dsRNA interferon bridge, which the project had pursued and has abandoned.</p>`}
+];
+
+/* ═════ build ═════ */
+const byId={},parent={};
+(function walk(n,p){byId[n.id]=n;if(p)parent[n.id]=p.id;(n.children||[]).forEach(c=>walk(c,n));})(DATA,null);
+const path=id=>{const a=[];let c=id;while(c){a.unshift(c);c=parent[c];}return a;};
+const col=n=>`var(${CL[n.cl]})`;
+const NS="http://www.w3.org/2000/svg";
+const el=(t,a={},p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;};
+const lv=n=>`<div class="lvl lvl-p">${n.p}</div><div class="lvl lvl-d">${n.d}</div><div class="lvl lvl-e">${n.e}</div>`;
+
+/* depth */
+let depth="p";
+try{const s=localStorage.getItem("t1d-depth");if(s==="p"||s==="d"||s==="e")depth=s;}catch(e){}
+function setDepth(v){depth=v;document.body.setAttribute("data-depth",v);
+ document.querySelectorAll(".seg button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.d===v?"true":"false"));
+ try{localStorage.setItem("t1d-depth",v);}catch(e){}}
+document.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>setDepth(b.dataset.d));
+setDepth(depth);
+
+/* tabs */
+const TABS=["graph","recent","causes","hypo"];
+function setTab(t){TABS.forEach(x=>{
+  document.getElementById("tab-"+x).setAttribute("aria-selected",x===t?"true":"false");
+  document.getElementById("p-"+x).hidden=(x!==t);});
+ try{localStorage.setItem("t1d-tab",t);}catch(e){}
+ if(location.hash.slice(1)!==t) history.replaceState(null,"","#"+t);}
+TABS.forEach(t=>document.getElementById("tab-"+t).onclick=()=>{setTab(t);window.scrollTo({top:0,behavior:"instant"});});
+let startTab=TABS.includes(location.hash.slice(1))?location.hash.slice(1):null;
+if(!startTab){try{const s=localStorage.getItem("t1d-tab");if(TABS.includes(s))startTab=s;}catch(e){}}
+setTab(startTab||"graph");
+
+/* causes chain */
+document.getElementById("chain").innerHTML=CHAIN.map((s,i)=>`
+ <div class="step">
+   <div class="rail"><div class="dot" style="background:var(${CL[s.cl]})">${s.n}</div><div class="line"></div></div>
+   <div class="stepbody"><h3>${s.t}</h3>${lv(s)}</div>
+ </div>`).join("");
+
+/* graph */
+const svg=document.getElementById("mapsvg"),detail=document.getElementById("detail"),crumbs=document.getElementById("crumbs");
+let focus="t1d",sel="t1d";
+function ring(n,w){const d=n.ev==="early"?"3 6":n.ev==="contested"?"14 7":"none";
+ const sw=n.ev==="strong"?w*1.6:n.ev==="moderate"?w:w*1.1;return{"stroke-dasharray":d,"stroke-width":sw};}
+function txt(g,x,y,label,cls,lh){const lines=label.split("\n");const t=el("text",{x,y,"text-anchor":"middle",class:cls},g);
+ const off=cls==="nlbl c"?-(lines.length-1)*lh/2:0;
+ lines.forEach((ln,i)=>{const s=el("tspan",{x,dy:i===0?off:lh},t);s.textContent=ln;});return t;}
+function go(id){const n=byId[id];focus=(n.children&&n.children.length)?id:(parent[id]||"t1d");sel=id;render();}
+
+function render(){
+ const F=byId[focus],kids=F.children||[];
+ crumbs.innerHTML="";
+ path(focus).forEach((id,i,a)=>{
+   if(i){const s=document.createElement("span");s.className="sep";s.textContent="›";crumbs.appendChild(s);}
+   const b=document.createElement("button");b.className="crumb";b.type="button";
+   b.textContent=byId[id].label.replace(/\n/g," ");
+   if(i===a.length-1)b.setAttribute("aria-current","page");else b.onclick=()=>{focus=id;sel=id;render();};
+   crumbs.appendChild(b);});
+ svg.innerHTML="";
+ const stage=el("g",{class:"stage"},svg),cx=500,cy=480,R=kids.length>6?340:318;
+ const pos=kids.map((k,i)=>{const a=-Math.PI/2+i*2*Math.PI/kids.length;return{k,x:cx+R*Math.cos(a),y:cy+R*Math.sin(a)};});
+ pos.forEach(({k,x,y})=>el("line",{x1:cx,y1:cy,x2:x,y2:y,stroke:col(k),"stroke-opacity":sel===k.id?.9:.32,"stroke-width":sel===k.id?4:2},stage));
+ const cg=el("g",{class:"node",tabindex:0,role:"button","aria-label":(focus==="t1d"?"":"Back up from ")+F.title},stage);
+ const crs=ring(F,3);
+ el("circle",{class:"disc",cx,cy,r:97,fill:`color-mix(in srgb, ${col(F)} 13%, var(--surface))`,stroke:col(F),"stroke-dasharray":crs["stroke-dasharray"],"stroke-width":sel===focus?6:crs["stroke-width"]},cg);
+ txt(cg,cx,cy+8,F.label,"nlbl c",28);
+ if(focus!=="t1d"){const h=el("text",{x:cx,y:cy+129,"text-anchor":"middle",class:"nhint"},cg);h.textContent="↑ back up";}
+ const up=()=>{if(sel!==focus){sel=focus;render();}else if(parent[focus]){focus=parent[focus];sel=focus;render();}};
+ cg.addEventListener("click",up);
+ cg.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();up();}});
+ pos.forEach(({k,x,y})=>{
+   const nc=(k.children||[]).length;
+   const g=el("g",{class:"node",tabindex:0,role:"button","aria-label":k.title+(nc?`, contains ${nc}`:"")},stage);
+   const rs=ring(k,3);
+   el("circle",{class:"disc",cx:x,cy:y,r:53,fill:`color-mix(in srgb, ${col(k)} ${sel===k.id?32:15}%, var(--surface))`,stroke:col(k),...rs},g);
+   if(nc){const t=el("text",{x,y:y+7,"text-anchor":"middle",class:"ncount",fill:col(k)},g);t.textContent="+"+nc;}
+   else el("circle",{cx:x,cy:y,r:6,fill:col(k)},g);
+   if(k.rank){el("circle",{cx:x+43,cy:y-41,r:20,fill:col(k)},g);
+     const t=el("text",{x:x+43,y:y-34,"text-anchor":"middle",class:"ncount",fill:"var(--surface)"},g);t.textContent="#"+k.rank;}
+   txt(g,x,y+85,k.label,"nlbl",27);
+   g.addEventListener("click",()=>go(k.id));
+   g.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go(k.id);}});});
+ card();
+}
+function card(){
+ const n=byId[sel],c=col(n),clId=path(sel)[1],cl=clId?byId[clId]:null;
+ let h=`<div class="meta">`;
+ if(cl&&cl.id!==n.id)h+=`<span class="pill" style="color:${col(cl)}">${cl.label.replace(/\n/g," ")}</span>`;
+ h+=`<span class="pill" style="color:${c}">${EV[n.ev]}</span>`;
+ if(n.rank)h+=`<span class="pill solid">Our rank #${n.rank}</span>`;
+ h+=`</div><h2>${n.title}</h2>${lv(n)}`;
+ const kids=n.children||[];
+ if(kids.length)h+=`<h3 class="sect">Go deeper</h3><div class="kids">`+kids.map(k=>`<button class="kid" type="button" data-go="${k.id}"><i style="background:${col(k)}"></i><span class="t">${k.title}</span><span class="n">${k.children?("+"+k.children.length):""}</span></button>`).join("")+`</div>`;
+ if(n.links&&n.links.length)h+=`<h3 class="sect">Connects to</h3><div class="chips">`+n.links.filter(id=>byId[id]).map(id=>`<button class="chip" type="button" data-go="${id}"><i style="background:${col(byId[id])}"></i>${byId[id].label.replace(/\n/g," ")}</button>`).join("")+`</div>`;
+ if(n.src)h+=`<h3 class="sect">Sources</h3><ul class="srcs">`+n.src.map(([t,u])=>`<li><a href="${u}" target="_blank" rel="noopener">${t}</a></li>`).join("")+`</ul>`;
+ if(sel==="t1d")h+=`<h3 class="sect">Start here</h3><div class="chips">`+["gen","env","beta","imm","mito","cure"].map(id=>`<button class="chip" type="button" data-go="${id}"><i style="background:${col(byId[id])}"></i>${byId[id].label.replace(/\n/g," ")}</button>`).join("")+`</div>`;
+ detail.innerHTML=h;
+ detail.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));
+}
+render();
+</script>
+</body>
+</html>
